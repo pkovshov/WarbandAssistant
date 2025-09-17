@@ -26,8 +26,6 @@ class DialogScreenTitleOCR(BaseOCR):
 
     def ocr(self, img: np.ndarray) -> Union[str, NonStableType]:
         title_ocr = super().ocr(img)
-        if title_ocr == "Emir Ugqais:":
-            return "Emir Uqais:"
         return title_ocr
 
     @typechecked

@@ -59,4 +59,4 @@ def test_dialog_title_dataset(idx, meta, image, ocr, parser):
     ocr.ocr(image)  # Dry run to simulate two identical images in a row
     title_ocr = ocr.ocr(image)
     title_keys = parser.keys(title_ocr)
-    assert title_keys == tuple(meta.keys), f"OCR: {title_ocr}"
+    assert title_keys == tuple(meta.keys), f"OCR: {title_ocr}, PARSER: {title_keys}"
