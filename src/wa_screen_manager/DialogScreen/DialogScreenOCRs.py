@@ -6,6 +6,7 @@ import numpy as np
 from wa_typechecker import typechecked
 from wa_types import LanguageCode
 from wa_screen_manager.BaseScreen.BaseOCR import BaseOCR, NonStableType, NonStable
+from wa_image_preprocessors.FontAndBackDistance import FontAndBackDistancePreprocessor
 
 
 class DialogScreenTitleOCR(BaseOCR):
@@ -21,6 +22,7 @@ class DialogScreenTitleOCR(BaseOCR):
         blank_image = blank_image[crop_box.slice]
         blank_image = cv2.cvtColor(blank_image, cv2.COLOR_BGR2GRAY)
         self.__blank_img_gray = blank_image
+        self.__preprocessor = FontAndBackDistancePreprocessor()
 
     def ocr(self, img: np.ndarray) -> Union[str, NonStableType]:
         title_ocr = super().ocr(img)
@@ -30,6 +32,8 @@ class DialogScreenTitleOCR(BaseOCR):
 
     @typechecked
     def _preprocess(self, img: np.ndarray) -> np.ndarray:
+        return self.__preprocessor.preprocess(img)
+
         # grayscale
         img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         # diff with blank
