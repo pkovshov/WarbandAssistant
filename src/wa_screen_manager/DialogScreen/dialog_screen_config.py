@@ -3,6 +3,7 @@ from os import path
 import path_conf
 from wa_types import Box
 
+#TODO: Remove
 dialog_screen_blank_img_path = path.join(path_conf.samples,
                                          "dialog_screen_blank.png")
 # Right top and right bottom corners.

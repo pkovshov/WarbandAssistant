@@ -1,9 +1,8 @@
-import cv2
-import numpy as np
-
 from wa_typechecker import typechecked
 from wa_types import LanguageCode
-from wa_screen_manager.BaseScreen.BaseOCR import BaseOCR, NonStable
+from wa_screen_manager.BaseScreen.BaseOCR import BaseOCR
+from wa_image_preprocessors.GrayscaleThreshold import GrayscaleThresholdPreprocessor
+from wa_image_preprocessors.Grayscale import GrayscalePreprocessor
 
 
 class MapScreenCalendarOCR(BaseOCR):
@@ -15,12 +14,5 @@ class MapScreenCalendarOCR(BaseOCR):
         super().__init__(resolution=config.resolution,
                          crop_box=crop_box,
                          language_code=language_code,
-                         whitelist=whitelist)
-
-    @typechecked
-    def _preprocess(self, crop_img: np.ndarray) -> np.ndarray:
-        # grayscale
-        img = cv2.cvtColor(crop_img, cv2.COLOR_BGR2GRAY)
-        # threshold
-        _, img = cv2.threshold(img, 117, 255, cv2.THRESH_TRUNC)
-        return img
+                         whitelist=whitelist,
+                         preprocessor=GrayscaleThresholdPreprocessor(threshold=117))

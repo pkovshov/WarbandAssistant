@@ -34,8 +34,10 @@ def load_image(image_path, meta, blank_image: np.ndarray):
     return blank_copy
 
 def lazy_image_value(dataset: BaseImageDataset, idx, meta, blank_image):
-    return lazy_value(partial(load_image,
-                              image_path = dataset.img_path(idx),
-                              meta = meta,
-                              blank_image = blank_image))
+    value = lazy_value(partial(load_image,
+                               image_path = dataset.img_path(idx),
+                               meta = meta,
+                               blank_image = blank_image),
+                       id=f"idx={idx}, meta={meta}")
+    return value
 

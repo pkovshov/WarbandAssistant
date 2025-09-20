@@ -8,9 +8,10 @@ from wa_language.LanguageModel import LanguageModel
 from wa_model import calendar_model
 from wa_screen_manager.BaseScreen.BaseSampler import BaseSampleReadingSampler
 from wa_screen_manager.SampleMatch import SampleMatch
+from ..BaseScreen.BaseOCR import NonStable
 from ..BaseScreen.GameScreenEventDispatcher import GameScreenEventDispatcher
 from .MapScreenEvent import MapScreenEvent
-from .MapScreenCalendarOCR import MapScreenCalendarOCR, NonStable
+from .MapScreenCalendarOCR import MapScreenCalendarOCR
 from .MapScreenCalendarFuzzyParser import MapScreenCalendarFuzzyParser
 
 

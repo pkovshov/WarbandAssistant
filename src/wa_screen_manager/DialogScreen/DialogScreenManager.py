@@ -9,10 +9,11 @@ from wa_language.Language import Language
 from wa_language.LangVar import PlayerSex
 from wa_model.dialog_model.DialogBodyModel import DialogBodyModel
 from ..SampleMatch import SampleMatch
+from ..BaseScreen.BaseOCR import NonStable
 from ..BaseScreen.GameScreenEventDispatcher import GameScreenEventDispatcher
 from .DialogScreenEvent import DialogScreenEvent
 from .DialogScreenSamplers import DialogScreenScreenSampler, DialogScreenRelationSampler
-from .DialogScreenOCRs import DialogScreenTitleOCR, DialogScreenRelationOCR, DialogBodyOCR, NonStable
+from .DialogScreenOCRs import DialogScreenTitleOCR, DialogScreenRelationOCR, DialogBodyOCR
 from .DialogScreenTitleFuzzyParser import DialogScreenTitleFuzzyParser
 from .DialogScreenRelationParser import DialogScreenRelationParser
 from .DialogBodyFuzzyParser import DialogBodyFuzzyParser

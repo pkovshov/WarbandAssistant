@@ -14,14 +14,14 @@ class MapScreenCalendarFuzzyParser:
         self.__timeofday_model = timeofday_model
         self.__model_fuzzy_parser = ModelFuzzyParser(score_cutoff=60)
         self.__prev_calendar_ocr = None
-        self.__pref_date_timeofday = None
+        self.__prev_date_timeofday = None
 
     @typechecked
     def calendar(self, calendar_ocr: str) -> DateTimeofday|None:
         if calendar_ocr != self.__prev_calendar_ocr:
             self.__prev_calendar_ocr = calendar_ocr
-            self.__pref_date_timeofday = self.__fuzzy_calendar(calendar_ocr)
-        return self.__pref_date_timeofday
+            self.__prev_date_timeofday = self.__fuzzy_calendar(calendar_ocr)
+        return self.__prev_date_timeofday
 
     @typechecked
     def __fuzzy_calendar(self, calendar_ocr: str) -> DateTimeofday|None:
