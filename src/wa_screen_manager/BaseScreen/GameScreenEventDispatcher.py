@@ -8,6 +8,7 @@ from ..GameScreenEvent import GameScreenEvent
 class GameScreenEventDispatcher:
     def __init__(self):
         self.__handlers = []
+        self.__prev_event = None
 
     @typechecked
     def append_handler(self, handler: Callable[[GameScreenEvent], None]):
@@ -16,5 +17,7 @@ class GameScreenEventDispatcher:
 
     @typechecked
     def _dispatch(self, event: GameScreenEvent):
-        for handler in self.__handlers:
-            handler(event)
+        if event != self.__prev_event:
+            self.__prev_event = event
+            for handler in self.__handlers:
+                handler(event)

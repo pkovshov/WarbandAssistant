@@ -49,7 +49,7 @@ def _ensure_file(url: str, dest: Path) -> None:
 def _get_engine(language_code: LanguageCode) -> RapidOCR:
     engine = _engines.get(language_code)
     if engine is None:
-        _logger.info("Creating RapidOCR engine for lang=%s", language_code)
+        _logger.debug("Creating RapidOCR engine for lang=%s", language_code)
         match language_code:
             case LanguageCode.EN:
                 engine = RapidOCR(det_box_thresh=0.3)

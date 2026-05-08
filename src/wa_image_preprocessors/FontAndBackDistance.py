@@ -39,12 +39,10 @@ class FontAndBackDistancePreprocessor(Preprocessor):
         # Average font color
         font_pixels = img[font_mask > 0]
         font_color = np.mean(font_pixels, axis=0) if len(font_pixels) > 0 else np.array([0, 0, 0])
-        print("font_color:", font_color)
 
         # Average background color
         bg_pixels = img[back_mask > 0]
         bg_color = np.mean(bg_pixels, axis=0) if len(bg_pixels) > 0 else np.array([255, 255, 255])
-        print("bg_color:", bg_color)
 
         # Grayscale based on proximity
         # Calculate Euclidean distance to font color and background color

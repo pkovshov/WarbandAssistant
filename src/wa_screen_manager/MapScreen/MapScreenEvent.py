@@ -19,7 +19,7 @@ class MapScreenEvent(GameScreenEvent):
     def __init__(self,
                  image: np.ndarray,
                  calendar_ocr: str,
-                 calendar_overlapped: bool,
+                 calendar_overlapped: bool | None,
                  date_timeofday: Optional[DateTimeofday]):
         """
         :param image: An origin screenshot
@@ -54,7 +54,7 @@ class MapScreenEvent(GameScreenEvent):
 
     @property
     @typechecked
-    def calendar_overlapped(self) -> bool: return self.__calendar_overlapped
+    def calendar_overlapped(self) -> bool | None : return self.__calendar_overlapped
 
     @property
     @typechecked
