@@ -5,6 +5,7 @@ from typing import Hashable, TypeVar, Generic
 
 import numpy as np
 
+from wa_config.screen_conf import DIGITS, MINUS
 from wa_image_preprocessors.Grayscale import GrayscalePreprocessor
 from wa_language.KeyChecker import key_checker
 from wa_language.LangValue import LangValue
@@ -106,8 +107,14 @@ class CannotRecognizeRegion(Exception):
     """
 
 
-_model_fuzzy_parser = ModelFuzzyParser(score_cutoff=100.)
+_model_fuzzy_parser = ModelFuzzyParser(score_cutoff=88.)
 _image_preprocessor = GrayscalePreprocessor()
+
+
+def _recognize_pure_number(image: np.ndarray) -> str:
+    return tesseract_ocr(image,
+                         language_code=LanguageCode.EN,
+                         whitelist=DIGITS + MINUS)
 
 
 def _recognize(region: np.ndarray, language_model: LanguageModel) -> int:
@@ -116,24 +123,32 @@ def _recognize(region: np.ndarray, language_model: LanguageModel) -> int:
                          language_code=language_model.language.language_code,
                          whitelist=language_model.symbols)
     text = text.strip()
-    bounds = _model_fuzzy_parser.bounds(language_model,
-                                        text
-                                        ).bounds
+    bounds_and_score = _model_fuzzy_parser.bounds(language_model,
+                                                  text)
+    bounds = bounds_and_score.bounds
     if len(bounds) == 0:
         raise CannotRecognizeRegion(f"No matches")
     if len(bounds) >= 2:
+        # Number is not recognized or
+        # Number is recognized as alphabetical character
         logging.getLogger(__name__).warning(
-            "Several matches (text=%s): %s", text, bounds
+            "Several matches for text=%s with score=%.2f: %s",
+            text, bounds_and_score.score, bounds
         )
-        raise CannotRecognizeRegion("Several matches")
-    lang_value = bounds[0]
-    try:
-        return int(lang_value.binding.get(_RELATION_VAR))
-    except ValueError as error:
-        logging.getLogger(__name__).warning(
-            "Non-integer relation: %s", lang_value
-        )
-        raise CannotRecognizeRegion("Non-integer relation") from error
+        pure_number_text = _recognize_pure_number(preprocessed_region)
+        try:
+            return int(pure_number_text)
+        except ValueError as error:
+            raise CannotRecognizeRegion("Several matches, no pure number")
+    else:
+        lang_value = bounds[0]
+        try:
+            return int(lang_value.binding.get(_RELATION_VAR))
+        except ValueError as error:
+            logging.getLogger(__name__).warning(
+                "Non-integer relation: %s", lang_value
+            )
+            raise CannotRecognizeRegion("Non-integer relation") from error
 
 
 class DialogRelationWidget:
