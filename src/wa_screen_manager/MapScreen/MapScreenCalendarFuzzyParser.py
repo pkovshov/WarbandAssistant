@@ -12,7 +12,7 @@ class MapScreenCalendarFuzzyParser:
     def __init__(self, date_model: LanguageModel, timeofday_model: LanguageModel):
         self.__date_model = date_model
         self.__timeofday_model = timeofday_model
-        self.__model_fuzzy_parser = ModelFuzzyParser(score_cutoff=60)
+        self.__model_fuzzy_parser = ModelFuzzyParser(score_cutoff=60.)
         self.__prev_calendar_ocr = None
         self.__prev_date_timeofday = None
 

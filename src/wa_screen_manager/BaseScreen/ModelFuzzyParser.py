@@ -31,7 +31,7 @@ def isclose(score_1, score_2):
 
 class ModelFuzzyParser:
     @typechecked
-    def __init__(self, score_cutoff):
+    def __init__(self, score_cutoff: float):
         self.__score_cutoff = score_cutoff
 
     @typechecked

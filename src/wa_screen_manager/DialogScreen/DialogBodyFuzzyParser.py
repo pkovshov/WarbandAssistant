@@ -12,7 +12,7 @@ class DialogBodyFuzzyParser:
     @typechecked
     def __init__(self, dialog_body_model: DialogBodyModel):
         self.__dialog_body_model = dialog_body_model
-        self.__model_fuzzy_parser = ModelFuzzyParser(score_cutoff=80)
+        self.__model_fuzzy_parser = ModelFuzzyParser(score_cutoff=80.)
         self.__prev_body_ocr = None
         self.__prev_title_keys = None
         self.__prev_body_bound = None

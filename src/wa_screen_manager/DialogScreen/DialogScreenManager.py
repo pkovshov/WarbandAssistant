@@ -8,6 +8,7 @@ from wa_config import screen_conf
 from wa_language.Language import Language
 from wa_language.LangVar import PlayerSex
 from wa_model.dialog_model.DialogBodyModel import DialogBodyModel
+from .dialog_relation_widget import DialogRelationWidget, NonStableRegionError, CannotRecognizeRegion
 from ..BaseScreen.base_screen_manager import BaseScreenManager
 from ..SampleMatch import SampleMatch
 from ..BaseScreen.BaseOCR import NonStable
@@ -40,8 +41,7 @@ class DialogScreenManager(BaseScreenManager):
                                                           screen_conf.PUNCTUATION +
                                                           screen_conf.DIGITS)
         self.__title_parser = DialogScreenTitleFuzzyParser(lang)
-        self.__relation_ocr = DialogScreenRelationOCR(language_code=lang.language_code)
-        self.__relation_parser = DialogScreenRelationParser()
+        self.__relation_widget = DialogRelationWidget(language=lang)
         self.__body_model = DialogBodyModel(language=lang,
                                             player_name=None,
                                             player_sex=player_sex)
@@ -58,13 +58,10 @@ class DialogScreenManager(BaseScreenManager):
             title_ocr_prep = self.__title_parser.prep(title_ocr)
             title_keys = self.__title_parser.keys(title_ocr_prep)
             if title_keys:
-                # TODO: restore parsing relations
-                relation_ocr = NonStable  # self.__relation_ocr.ocr(img)
-                if relation_ocr is NonStable:
-                    relation_ocr = None
-                relation = None
-                if relation_ocr is not None:
-                    relation = self.__relation_parser.relation(relation_ocr)
+                try:
+                    relation = self.__relation_widget.recognize(img)
+                except (NonStableRegionError, CannotRecognizeRegion):
+                    relation = None
                 body_ocr = self.__body_ocr.ocr(img)
                 if body_ocr is NonStable:
                     body_ocr = None
@@ -77,6 +74,6 @@ class DialogScreenManager(BaseScreenManager):
                                           title_keys=title_keys,
                                           body_ocr=body_ocr,
                                           body_bounds=body_bounds,
-                                          relation_ocr=relation_ocr,
+                                          relation_ocr=None,
                                           relation=relation)
         return event
