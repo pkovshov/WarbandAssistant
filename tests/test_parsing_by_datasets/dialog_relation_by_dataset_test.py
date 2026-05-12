@@ -9,8 +9,6 @@ from wa_screen_manager.DialogScreen.dialog_relation_widget import NonStableRegio
 from wa_types import Box, LanguageCode
 from wa_language import Language
 from wa_datasets.DialogRelationsDataset import DialogRelationsDataset
-from wa_screen_manager.DialogScreen.DialogScreenOCRs import DialogScreenRelationOCR
-from wa_screen_manager.DialogScreen.DialogScreenRelationParser import DialogScreenRelationParser
 from .base_dataset_staff import lazy_image_value, load_idxes_and_metas_by_langcode
 
 blank_image = cv2.imread(path.join(path_conf.samples, "dialog_screen_blank.png"))

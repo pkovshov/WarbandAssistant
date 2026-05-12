@@ -16,29 +16,6 @@ from .MapScreenCalendarFuzzyParser import MapScreenCalendarFuzzyParser
 from ..BaseScreen.base_screen_manager import BaseScreenManager
 
 
-# TODO: use BaseSampler to prevent reading map_screen_blank_img_path twice
-
-
-class MapScreenSampler(BaseSampleReadingSampler):
-    def __init__(self):
-        from .map_screen_config import map_screen_blank_img_path
-        from wa_screen_manager.config import resolution
-        from .map_screen_config import map_screen_sample_boxes
-        super().__init__(sample_img_path=map_screen_blank_img_path,
-                         resolution=resolution,
-                         sample_boxes=map_screen_sample_boxes)
-
-
-class MapCalendarSampler(BaseSampleReadingSampler):
-    def __init__(self):
-        from .map_screen_config import map_screen_blank_img_path
-        from wa_screen_manager.config import resolution
-        from .map_screen_config import map_calendar_sample_boxes
-        super().__init__(sample_img_path=map_screen_blank_img_path,
-                         resolution=resolution,
-                         sample_boxes=map_calendar_sample_boxes)
-
-
 class MapScreenManager(BaseScreenManager):
     """MapScreenManager class
 
