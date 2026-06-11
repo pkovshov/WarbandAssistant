@@ -3,7 +3,8 @@ env_list = [
     "dialog_bodies",
     "dialog_titles",
     "dialog_relations",
-    "map_calendars"
+    "map_calendars",
+    "load_screens"
 ]
 
 [env_run_base]
@@ -45,6 +46,11 @@ commands = [
 [env.map_calendars]
 commands = [
   ["pytest", "tests/test_parsing_by_datasets/map_calendar_by_dataset_test.py"],
+]
+
+[env.load_screens]
+commands = [
+  ["pytest", "tests/test_parsing_by_datasets/load_screen_by_dataset_test.py"],
 ]
 
 [env.smoke]
