@@ -50,7 +50,7 @@ commands = [
 
 [env.load_screens]
 commands = [
-  ["pytest", "tests/test_parsing_by_datasets/load_screen_by_dataset_test.py"],
+  ["pytest", "tests/test_parsing_by_datasets/load_screen_button_widget_by_dataset_test.py"],
 ]
 
 [env.smoke]

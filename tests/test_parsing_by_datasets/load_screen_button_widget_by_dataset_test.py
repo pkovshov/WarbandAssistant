@@ -17,7 +17,7 @@ languages_by_lang_code = {
     for langcode in LanguageCode
 }
 
-params = [
+load_screen_button_widget_params = [
     (image_path, langcode, button)
     for langcode in LanguageCode
     for image_path in sorted(glob.glob(path.join(dataset_dir, str(langcode), "*.png")))
@@ -25,11 +25,18 @@ params = [
 ]
 
 
-@pytest.mark.parametrize("image_path, language_code, button", params)
-def test_load_screen_dataset(image_path, language_code, button):
+@pytest.mark.parametrize("image_path, language_code, button", load_screen_button_widget_params)
+def test_load_screen_button_widget(image_path, language_code, button):
     image = cv2.imread(image_path)
     widget = LoadScreenButtonWidget(button, languages_by_lang_code[language_code])
     with pytest.raises(NonStableButtonError):
         widget.recognize(image)  # Dry run to simulate two identical images in a row
     recognized = widget.recognize(image)
     assert recognized is True, f"{button} not recognized in {image_path}"
+
+
+test_load_screen_event_params = [
+    (image_path, langcode)
+    for langcode in LanguageCode
+    for image_path in sorted(glob.glob(path.join(dataset_dir, str(langcode), "*.png")))
+]
