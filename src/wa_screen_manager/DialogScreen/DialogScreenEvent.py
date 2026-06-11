@@ -20,8 +20,6 @@ class DialogScreenEvent(GameScreenEvent):
                  relation_ocr: Optional[str],
                  relation: Optional[int],
                  ):
-        if relation_ocr is None:
-            assert relation is None
         self.__image = image
         self.__title_ocr = title_ocr
         self.__title_ocr_prep = title_ocr_prep
@@ -38,7 +36,7 @@ class DialogScreenEvent(GameScreenEvent):
         # suppose that fuzzy provides same result for the same input
         return (self.__title_ocr == other.__title_ocr and
                 self.__body_ocr == other.__body_ocr and
-                self.__relation_ocr == other.__relation_ocr)
+                self.__relation == other.__relation)
 
     @property
     @typechecked

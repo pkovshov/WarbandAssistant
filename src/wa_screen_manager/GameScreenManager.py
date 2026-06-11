@@ -45,32 +45,25 @@ class GameScreenManager(GameScreenEventDispatcher):
             special_language = {"wa_player": player_name}
         lang = Language.load(language_code, special_language)
         # create screen managers, collect event dispatchers
-        self.__map_screen_manager = MapScreenManager(lang)
-        self.__dialog_screen_manger = DialogScreenManager(lang, player_sex)
-        self.__game_screen_event_dispatchers = [
-            self.__map_screen_manager,
-            self.__dialog_screen_manger,
-            self
-        ]
+        self.__screen_managers = (
+            MapScreenManager(lang),
+            DialogScreenManager(lang, player_sex)
+        )
         # create datasets processor and register it's game screen event handler
         if datasets:
             datasets_processor = MasterDatasetsProcessor(datasets=datasets,
                                                          language_code=language_code,
                                                          player_name=player_name,
                                                          player_sex=player_sex)
-            self.append_game_screen_event_handler(datasets_processor.on_game_screen_event)
+            self.append_handler(datasets_processor.on_game_screen_event)
         # create user-friendly logger and register it's game screen event handler
         user_friendly_logger = DialogScreenLogger(lang)
-        self.append_game_screen_event_handler(user_friendly_logger.on_game_screen_event)
+        self.append_handler(user_friendly_logger.on_game_screen_event)
         # log initial parameters
         self.__logger.info(f"Language: {language_code}")
         self.__logger.info("Player: name {}, sex {}"
                            .format("NOT defined" if player_name is None else f"= {repr(player_name)}",
                                    "NOT defined" if player_sex is None else f"= {player_sex.value}"))
-
-    def append_game_screen_event_handler(self, handler):
-        for dispatcher in self.__game_screen_event_dispatchers:
-            dispatcher.append_handler(handler)
 
     @staticmethod
     def screen_manager_match(*screen_managers):
@@ -95,20 +88,30 @@ class GameScreenManager(GameScreenEventDispatcher):
 
     @typechecked
     def run(self, monitor_idx: int):
-        # prepare screen_manager_match generator and initialize got_match
-        screen_manager_match = self.screen_manager_match(self.__map_screen_manager,
-                                                         self.__dialog_screen_manger)
-        next(screen_manager_match)
-        got_match = True
+        # # prepare screen_manager_match generator and initialize got_match
+        # screen_manager_match = self.screen_manager_match(self.__map_screen_manager,
+        #                                                  self.__dialog_screen_manger)
+        # next(screen_manager_match)
+        # got_match = True
+        screen_managers_cycle_iter = itertools.cycle(self.__screen_managers)
+        last_screen_manager = next(screen_managers_cycle_iter)
         # got sct and use it as a context object
         with mss.mss() as sct:
             monitor = sct.monitors[monitor_idx]
-            while got_match is not None:
+            while True:
                 # make screenshot
                 screenshot = sct.grab(monitor)
                 screenshot = np.array(screenshot)[:, :, :3]  # BGRA -> BGR
                 # process screenshot
-                match = screen_manager_match.send(screenshot)
-                if got_match and not match:
-                    self._dispatch(UnknownScreenEvent())
-                got_match = match
+                screen_manager = last_screen_manager
+                while True:
+                    event = screen_manager.process_screenshot(screenshot)
+                    if event is not None:
+                        last_screen_manager = screen_manager
+                        break
+                    screen_manager = next(screen_managers_cycle_iter)
+                    if screen_manager is last_screen_manager:
+                        break
+                if event is None:
+                    event = UnknownScreenEvent()
+                self._dispatch(event)

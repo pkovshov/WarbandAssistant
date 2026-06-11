@@ -63,14 +63,14 @@ for langcode, idxes_and_metas in idxes_and_metas_by_langcode.items():
                          "ocr,"
                          "parser,",
                          params)
-def test_dialog_title_dataset(idx,
-                              date_key_exp,
-                              year_exp,
-                              day_exp,
-                              timeofday_key_exp,
-                              image,
-                              ocr,
-                              parser):
+def test_dataset(idx,
+                 date_key_exp,
+                 year_exp,
+                 day_exp,
+                 timeofday_key_exp,
+                 image,
+                 ocr,
+                 parser):
     ocr.ocr(image)  # Dry run to simulate two identical images in a row
     calendar_ocr = ocr.ocr(image)
     date_timeofday = parser.calendar(calendar_ocr)
@@ -78,7 +78,9 @@ def test_dialog_title_dataset(idx,
     year = date_timeofday.year if date_timeofday is not None else None
     day = date_timeofday.day if date_timeofday is not None else None
     timeofday_key = date_timeofday.timeofday_key if date_timeofday is not None else None
-    assert date_key == date_key_exp, f"OCR: {calendar_ocr}"
-    assert year == year_exp, f"OCR: {calendar_ocr}"
-    assert day == day_exp, f"OCR: {calendar_ocr}"
-    assert timeofday_key == timeofday_key_exp, f"OCR: {calendar_ocr}"
+    report = "OCR: {}, RES: {}".format(r"\n".join(calendar_ocr.split("\n")),
+                                       date_timeofday)
+    assert date_key == date_key_exp, report
+    assert year == year_exp, report
+    assert day == day_exp, report
+    assert timeofday_key == timeofday_key_exp, report

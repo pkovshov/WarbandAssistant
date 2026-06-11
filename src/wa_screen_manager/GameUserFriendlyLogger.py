@@ -150,7 +150,6 @@ class DialogScreenLogger:
             self.__logger.info(text)
         # log relation
         if (
-            event.relation_ocr is not None and
             event.title_ocr is not None and
             event.body_ocr is not None and
             event.body_ocr == self.__prev_dialog_body_ocr and
