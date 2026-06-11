@@ -14,7 +14,7 @@ from wa_screen_manager.BaseScreen.BaseOCR import BaseOCR
 from wa_types import LanguageCode
 from .dialog_screen_config import relation_box
 from ..BaseScreen.ModelFuzzyParser import ModelFuzzyParser
-from ..BaseScreen.tesseract_ocr import tesseract_ocr
+from ..utils.ocrs.tesseract_ocr import tesseract_ocr
 from ..utils.hashed_image import CRC32HashedImage
 
 _is_relation_key = key_checker("str_relation_reg1",

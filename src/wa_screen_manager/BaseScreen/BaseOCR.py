@@ -7,7 +7,7 @@ from wa_typechecker import typechecked
 
 from wa_types import Box, Resolution, is_screenshot, LanguageCode
 from wa_image_preprocessors.Preprocessor import Preprocessor
-from .tesseract_ocr import tesseract_ocr
+from ..utils.ocrs.tesseract_ocr import tesseract_ocr
 
 
 class NonStableType(Enum):

@@ -3,7 +3,7 @@ import numpy as np
 from wa_config import screen_conf
 from wa_image_preprocessors.FontAndBackDistance import FontAndBackDistancePreprocessor
 from wa_language.Language import Language
-from ..BaseScreen.tesseract_ocr import tesseract_ocr
+from ..utils.ocrs.tesseract_ocr import tesseract_ocr
 from ..utils.hashed_image import CRC32HashedImage
 from .load_screen_buttons import LoadScreenButton
 
