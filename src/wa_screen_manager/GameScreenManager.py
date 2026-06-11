@@ -17,6 +17,7 @@ from .BaseScreen.GameScreenEventDispatcher import GameScreenEventDispatcher
 from .GameUserFriendlyLogger import DialogScreenLogger
 from .DatasetProcessors import MasterDatasetsProcessor
 from .GameScreenEvent import UnknownScreenEvent
+from .load_screen.load_screen_manager import LoadScreenManager
 
 
 class GameScreenManager(GameScreenEventDispatcher):
@@ -47,7 +48,8 @@ class GameScreenManager(GameScreenEventDispatcher):
         # create screen managers, collect event dispatchers
         self.__screen_managers = (
             MapScreenManager(lang),
-            DialogScreenManager(lang, player_sex)
+            DialogScreenManager(lang, player_sex),
+            LoadScreenManager(lang)
         )
         # create datasets processor and register it's game screen event handler
         if datasets:
