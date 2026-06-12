@@ -1,11 +1,11 @@
 from os import path
 
 import cv2
-import numpy as np
 import pytest
 
 import path_conf
-from wa_screen_manager.DialogScreen.dialog_relation_widget import NonStableRegionError, DialogRelationWidget
+from wa_screen_manager.DialogScreen.dialog_relation_widget import DialogRelationWidget
+from wa_screen_manager.utils.widget import UpdateStatus, UnstableImageError
 from wa_types import Box, LanguageCode
 from wa_language import Language
 from wa_datasets.DialogRelationsDataset import DialogRelationsDataset
@@ -37,8 +37,10 @@ params = [
 
 @pytest.mark.parametrize("idx, language_code, relation_exp, image, widget", params)
 def test_dialog_title_dataset(idx, language_code, relation_exp, image, widget):
-    with pytest.raises(NonStableRegionError):
-        widget.recognize(image)  # Dry run to simulate two identical images in a row
-    relation = widget.recognize(image)
+    assert widget.update(image) is UpdateStatus.UNSTABLE_IMAGE
+    with pytest.raises(UnstableImageError):
+        widget.recognize()  # Dry run to simulate two identical images in a row
+    assert widget.update(image) is UpdateStatus.STABLE_IMAGE
+    relation = widget.recognize()
     assert relation == relation_exp, f"relation: {relation!r}, expected: {relation_exp!r}"
     assert relation is not None, f"relation: {relation!r}"

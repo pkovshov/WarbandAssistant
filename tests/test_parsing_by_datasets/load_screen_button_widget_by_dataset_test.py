@@ -6,9 +6,10 @@ import pytest
 
 import path_conf
 from wa_language import Language
+from wa_screen_manager.utils.widget import UnstableImageError, UpdateStatus
 from wa_types import LanguageCode
 from wa_screen_manager.load_screen.load_screen_buttons import LoadScreenButton
-from wa_screen_manager.load_screen.load_screen_button_widget import LoadScreenButtonWidget, NonStableButtonError
+from wa_screen_manager.load_screen.load_screen_button_widget import LoadScreenButtonWidget
 
 dataset_dir = path.join(path_conf.datasets, "load_screens")
 
@@ -29,9 +30,11 @@ load_screen_button_widget_params = [
 def test_load_screen_button_widget(image_path, language_code, button):
     image = cv2.imread(image_path)
     widget = LoadScreenButtonWidget(button, languages_by_lang_code[language_code])
-    with pytest.raises(NonStableButtonError):
-        widget.recognize(image)  # Dry run to simulate two identical images in a row
-    recognized = widget.recognize(image)
+    assert widget.update(image) is UpdateStatus.UNSTABLE_IMAGE
+    with pytest.raises(UnstableImageError):
+        widget.recognize()  # Dry run to simulate two identical images in a row
+    assert widget.update(image) is UpdateStatus.STABLE_IMAGE
+    recognized = widget.recognize()
     assert recognized is True, f"{button} not recognized in {image_path}"
 
 

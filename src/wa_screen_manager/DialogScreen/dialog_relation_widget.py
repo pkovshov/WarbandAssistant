@@ -16,6 +16,7 @@ from .dialog_screen_config import relation_box
 from ..BaseScreen.ModelFuzzyParser import ModelFuzzyParser
 from ..utils.ocrs.tesseract_ocr import tesseract_ocr
 from ..utils.hashed_image import CRC32HashedImage
+from ..utils.widget import BaseWidget, _RecognitionValueT
 
 _is_relation_key = key_checker("str_relation_reg1",
                               "str_morale_reg1")
@@ -52,7 +53,7 @@ class NonStableRegionError(Exception):
     Prevents screen tearing.
     """
 
-class CannotRecognizeRegion(Exception):
+class _CannotRecognizeRegion(Exception):
     """
     Raises when It's impossible to recognize region
     """
@@ -78,7 +79,7 @@ def _recognize(region: np.ndarray, language_model: LanguageModel) -> int:
                                                   text)
     bounds = bounds_and_score.bounds
     if len(bounds) == 0:
-        raise CannotRecognizeRegion(f"No matches")
+        raise _CannotRecognizeRegion(f"No matches")
     if len(bounds) >= 2:
         # Number is not recognized or
         # Number is recognized as alphabetical character
@@ -90,7 +91,7 @@ def _recognize(region: np.ndarray, language_model: LanguageModel) -> int:
         try:
             return int(pure_number_text)
         except ValueError as error:
-            raise CannotRecognizeRegion("Several matches, no pure number")
+            raise _CannotRecognizeRegion("Several matches, no pure number")
     else:
         lang_value = bounds[0]
         try:
@@ -99,27 +100,18 @@ def _recognize(region: np.ndarray, language_model: LanguageModel) -> int:
             logging.getLogger(__name__).warning(
                 "Non-integer relation: %s", lang_value
             )
-            raise CannotRecognizeRegion("Non-integer relation") from error
+            raise _CannotRecognizeRegion("Non-integer relation") from error
 
 
-class DialogRelationWidget:
+class DialogRelationWidget(BaseWidget[int | None]):
     def __init__(self, language: Language):
+        super().__init__(relation_box)
         language = _relation_language(language)
         self._relation_model = LanguageModel(model=_relation_model_definition,
                                              language=language)
-        self._prev_hashed_region = CRC32HashedImage()
-        self._prev_result : int | CannotRecognizeRegion | None = None
 
-    def recognize(self, screen: np.ndarray) -> int:
-        region = _crop_screen(screen)
-        if self._prev_hashed_region.update(region):
-            self._prev_result = None
-            raise NonStableRegionError
-        if self._prev_result is None:
-            try:
-                self._prev_result = _recognize(region, self._relation_model)
-            except CannotRecognizeRegion as error:
-                self._prev_result = error
-        if isinstance(self._prev_result, CannotRecognizeRegion):
-            raise self._prev_result
-        return self._prev_result
+    def _do_recognize(self, image: np.array) -> int | None:
+        try:
+            return _recognize(image, self._relation_model)
+        except _CannotRecognizeRegion as error:
+            return None

@@ -8,15 +8,14 @@ from wa_config import screen_conf
 from wa_language.Language import Language
 from wa_language.LangVar import PlayerSex
 from wa_model.dialog_model.DialogBodyModel import DialogBodyModel
-from .dialog_relation_widget import DialogRelationWidget, NonStableRegionError, CannotRecognizeRegion
+from .dialog_relation_widget import DialogRelationWidget
 from ..BaseScreen.base_screen_manager import BaseScreenManager
-from ..SampleMatch import SampleMatch
 from ..BaseScreen.BaseOCR import NonStable
-from ..BaseScreen.GameScreenEventDispatcher import GameScreenEventDispatcher
 from .DialogScreenEvent import DialogScreenEvent
 from .DialogScreenOCRs import DialogScreenTitleOCR, DialogBodyOCR
 from .DialogScreenTitleFuzzyParser import DialogScreenTitleFuzzyParser
 from .DialogBodyFuzzyParser import DialogBodyFuzzyParser
+from ..utils.widget import UpdateStatus
 
 
 class DialogScreenManager(BaseScreenManager):
@@ -56,10 +55,10 @@ class DialogScreenManager(BaseScreenManager):
             title_ocr_prep = self.__title_parser.prep(title_ocr)
             title_keys = self.__title_parser.keys(title_ocr_prep)
             if title_keys:
-                try:
-                    relation = self.__relation_widget.recognize(img)
-                except (NonStableRegionError, CannotRecognizeRegion):
+                if self.__relation_widget.update(img) is UpdateStatus.UNSTABLE_IMAGE:
                     relation = None
+                else:
+                    relation = self.__relation_widget.recognize()
                 body_ocr = self.__body_ocr.ocr(img)
                 if body_ocr is NonStable:
                     body_ocr = None
