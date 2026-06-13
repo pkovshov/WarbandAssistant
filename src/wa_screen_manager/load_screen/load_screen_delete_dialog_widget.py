@@ -1,0 +1,77 @@
+from enum import Enum
+
+import numpy as np
+import rapidfuzz as fz
+
+from wa_image_preprocessors.FontAndBackDistance import FontAndBackDistancePreprocessor
+from wa_image_preprocessors.Grayscale import GrayscalePreprocessor
+from wa_language.LangKey import LangKey
+from wa_language.Language import Language
+from wa_types import Box
+from . import load_screen_config as config
+from ..utils.ocrs.tesseract_ocr import tesseract_ocr
+from ..utils.widget import BaseWidget
+
+
+class LoadScreenDeleteDialogButton(Enum):
+    YES = "yes"
+    NO = "no"
+
+    @property
+    def crop_box(self) -> Box:
+        return _DELETE_DIALOG_BUTTON_CROP_BOXES[self]
+
+    @property
+    def lang_key(self) -> LangKey:
+        return _DELETE_DIALOG_BUTTON_LANG_KEYS[self]
+
+
+class LoadScreenDeleteDialogButtonWidget(BaseWidget[bool]):
+    _image_preprocessor = GrayscalePreprocessor()
+
+    def __init__(self, button: LoadScreenDeleteDialogButton, language: Language):
+        super().__init__(button.crop_box)
+        self._button = button
+        self._lang_value = language[button.lang_key]
+        self._lang_code = language.language_code
+        self._whitelist = "".join(set(self._lang_value))
+
+    def _do_recognize(self, image: np.ndarray) -> bool:
+        preprocessed_image = self._image_preprocessor.preprocess(image)
+        text_ocr = tesseract_ocr(preprocessed_image,
+                                 language_code=self._lang_code,
+                                 whitelist=self._whitelist)
+        return text_ocr == self._lang_value
+
+
+class LoadScreenDeleteDialogBodyWidget(BaseWidget[bool]):
+    _image_preprocessor = GrayscalePreprocessor()
+
+    def __init__(self, language: Language):
+        super().__init__(config.delete_dialog_message_box)
+        self._lang_value = language[_DELETE_DIALOG_BODY_LANG_KEY]
+        self._lang_code = language.language_code
+        self._whitelist = "".join(set(self._lang_value))
+
+    def _do_recognize(self, image: np.ndarray) -> bool:
+        preprocessed_image = self._image_preprocessor.preprocess(image)
+        text_ocr = tesseract_ocr(preprocessed_image,
+                                 language_code=self._lang_code,
+                                 whitelist=self._whitelist)
+        return text_ocr == self._lang_value
+
+
+_DELETE_DIALOG_BUTTON_CROP_BOXES = {
+    LoadScreenDeleteDialogButton.YES: config.delete_dialog_yes_box,
+    LoadScreenDeleteDialogButton.NO: config.delete_dialog_no_box,
+}
+
+_DELETE_DIALOG_BUTTON_LANG_KEYS = {
+    LoadScreenDeleteDialogButton.YES: LangKey("ui_yes"),
+    LoadScreenDeleteDialogButton.NO: LangKey("ui_no"),
+}
+
+_DELETE_DIALOG_BODY_LANG_KEY = LangKey("ui_confirm_delete_game")
+
+
+
