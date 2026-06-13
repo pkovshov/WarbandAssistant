@@ -9,7 +9,7 @@ env_list = [
 
 [env_run_base]
 deps = [
-    "pytest",
+    "pytest<9",
     "pytest_cases",
     "-r requirements.txt",
 ]
@@ -51,6 +51,11 @@ commands = [
 [env.load_screens]
 commands = [
   ["pytest", "tests/test_parsing_by_datasets/load_screen_button_widget_by_dataset_test.py"],
+]
+
+[env.load_screen_delete_dialogs]
+commands = [
+  ["pytest", "tests/test_parsing_by_datasets/load_screen_delete_dialog_widget_by_dataset_test.py"],
 ]
 
 [env.smoke]
