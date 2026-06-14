@@ -2,7 +2,6 @@ from enum import Enum
 
 import numpy as np
 
-from wa_image_preprocessors.FontAndBackDistance import FontAndBackDistancePreprocessor
 from wa_image_preprocessors.Grayscale import GrayscalePreprocessor
 from wa_language.LangKey import LangKey
 from wa_language.Language import Language
