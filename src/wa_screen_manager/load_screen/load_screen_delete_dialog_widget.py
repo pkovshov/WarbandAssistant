@@ -10,10 +10,25 @@ from wa_language.Language import Language
 from wa_types import Box
 from . import load_screen_config as config
 from ..utils.ocrs.tesseract_ocr import tesseract_ocr
-from ..utils.widget import BaseWidget
+from ..utils.widget import BaseWidget, WidgetContainer, AbstractWidget
 
 
-class LoadScreenDeleteDialogButton(Enum):
+class LoadScreenDeleteDialogWidget(WidgetContainer[bool]):
+    def __init__(self, language: Language):
+        self._dialog_widgets : tuple[AbstractWidget[bool]] = (
+            _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.YES,
+                                                language=language),
+            _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.NO,
+                                                language=language),
+            _LoadScreenDeleteDialogBodyWidget(language=language)
+        )
+        super().__init__(*self._dialog_widgets)
+
+    def recognize(self) -> bool:
+        return all(widget.recognize() for widget in self._dialog_widgets)
+
+
+class _LoadScreenDeleteDialogButton(Enum):
     YES = "yes"
     NO = "no"
 
@@ -26,10 +41,10 @@ class LoadScreenDeleteDialogButton(Enum):
         return _DELETE_DIALOG_BUTTON_LANG_KEYS[self]
 
 
-class LoadScreenDeleteDialogButtonWidget(BaseWidget[bool]):
+class _LoadScreenDeleteDialogButtonWidget(BaseWidget[bool]):
     _image_preprocessor = GrayscalePreprocessor()
 
-    def __init__(self, button: LoadScreenDeleteDialogButton, language: Language):
+    def __init__(self, button: _LoadScreenDeleteDialogButton, language: Language):
         super().__init__(button.crop_box)
         self._button = button
         self._lang_value = language[button.lang_key]
@@ -44,7 +59,7 @@ class LoadScreenDeleteDialogButtonWidget(BaseWidget[bool]):
         return text_ocr == self._lang_value
 
 
-class LoadScreenDeleteDialogBodyWidget(BaseWidget[bool]):
+class _LoadScreenDeleteDialogBodyWidget(BaseWidget[bool]):
     _image_preprocessor = GrayscalePreprocessor()
 
     def __init__(self, language: Language):
@@ -62,13 +77,13 @@ class LoadScreenDeleteDialogBodyWidget(BaseWidget[bool]):
 
 
 _DELETE_DIALOG_BUTTON_CROP_BOXES = {
-    LoadScreenDeleteDialogButton.YES: config.delete_dialog_yes_box,
-    LoadScreenDeleteDialogButton.NO: config.delete_dialog_no_box,
+    _LoadScreenDeleteDialogButton.YES: config.delete_dialog_yes_box,
+    _LoadScreenDeleteDialogButton.NO: config.delete_dialog_no_box,
 }
 
 _DELETE_DIALOG_BUTTON_LANG_KEYS = {
-    LoadScreenDeleteDialogButton.YES: LangKey("ui_yes"),
-    LoadScreenDeleteDialogButton.NO: LangKey("ui_no"),
+    _LoadScreenDeleteDialogButton.YES: LangKey("ui_yes"),
+    _LoadScreenDeleteDialogButton.NO: LangKey("ui_no"),
 }
 
 _DELETE_DIALOG_BODY_LANG_KEY = LangKey("ui_confirm_delete_game")

@@ -34,7 +34,28 @@ _UndefinedRecognitionValue = _UndefinedRecognitionValueType()
 _RecognitionValueT = TypeVar("_RecognitionValueT")
 
 
-class BaseWidget(ABC, Generic[_RecognitionValueT]):
+class AbstractWidget(Generic[_RecognitionValueT], ABC):
+    @abstractmethod
+    def update(self, screen: np.ndarray) -> UpdateStatus: ...
+
+    @abstractmethod
+    def recognize(self) -> _RecognitionValueT: ...
+
+
+class WidgetContainer(AbstractWidget[_RecognitionValueT], ABC):
+    def __init__(self, *widgets):
+        self._widgets = widgets
+
+    def update(self, screen: np.ndarray) -> UpdateStatus:
+        update_statuses = tuple(widget.update(screen=screen)
+                                for widget in self._widgets)
+        return (UpdateStatus.UNSTABLE_IMAGE
+                if any(update_status is UpdateStatus.UNSTABLE_IMAGE
+                       for update_status in update_statuses)
+                else UpdateStatus.STABLE_IMAGE)
+
+
+class BaseWidget(AbstractWidget[_RecognitionValueT]):
     def __init__(self, crop_box: Box):
         self._cached_image : CRC32HashedImage = CRC32HashedImage()
         self._crop_box = crop_box

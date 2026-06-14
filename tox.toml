@@ -4,7 +4,8 @@ env_list = [
     "dialog_titles",
     "dialog_relations",
     "map_calendars",
-    "load_screens"
+    "load_screens",
+    "load_screen_delete_dialogs"
 ]
 
 [env_run_base]
