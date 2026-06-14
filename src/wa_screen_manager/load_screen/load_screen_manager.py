@@ -5,9 +5,7 @@ import numpy as np
 from wa_typechecker import typechecked
 from wa_language.Language import Language
 
-
-from .load_screen_buttons import LoadScreenButton
-from .load_screen_button_widget import LoadScreenButtonWidget
+from .load_screen_button_bar_widget import _LoadScreenButtonBarButton, _LoadScreenButtonBarButtonWidget
 from .load_screen_event import LoadScreenEvent
 from ..BaseScreen.base_screen_manager import BaseScreenManager
 from ..utils.widget import UpdateStatus
@@ -19,8 +17,8 @@ class LoadScreenManager(BaseScreenManager):
                  language: Language):
         super().__init__()
         self._button_widgets = tuple(
-            LoadScreenButtonWidget(button=load_screen_button, language=language)
-            for load_screen_button in LoadScreenButton
+            _LoadScreenButtonBarButtonWidget(button=load_screen_button, language=language)
+            for load_screen_button in _LoadScreenButtonBarButton
         )
 
     @typechecked

@@ -15,7 +15,7 @@ from ..utils.widget import BaseWidget, WidgetContainer, AbstractWidget
 
 class LoadScreenDeleteDialogWidget(WidgetContainer[bool]):
     def __init__(self, language: Language):
-        self._dialog_widgets : tuple[AbstractWidget[bool]] = (
+        self._dialog_widgets : tuple[AbstractWidget[bool], ...] = (
             _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.YES,
                                                 language=language),
             _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.NO,
@@ -63,7 +63,7 @@ class _LoadScreenDeleteDialogBodyWidget(BaseWidget[bool]):
     _image_preprocessor = GrayscalePreprocessor()
 
     def __init__(self, language: Language):
-        super().__init__(config.delete_dialog_message_box)
+        super().__init__(config.delete_dialog_body_box)
         self._lang_value = language[_DELETE_DIALOG_BODY_LANG_KEY]
         self._lang_code = language.language_code
         self._whitelist = "".join(set(self._lang_value))

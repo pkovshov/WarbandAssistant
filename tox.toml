@@ -4,7 +4,7 @@ env_list = [
     "dialog_titles",
     "dialog_relations",
     "map_calendars",
-    "load_screens",
+    "load_screen_button_bars",
     "load_screen_delete_dialogs"
 ]
 
@@ -49,9 +49,9 @@ commands = [
   ["pytest", "tests/test_parsing_by_datasets/map_calendar_by_dataset_test.py"],
 ]
 
-[env.load_screens]
+[env.load_screen_button_bars]
 commands = [
-  ["pytest", "tests/test_parsing_by_datasets/load_screen_button_widget_by_dataset_test.py"],
+  ["pytest", "tests/test_parsing_by_datasets/load_screen_button_bar_widget_by_dataset_test.py"],
 ]
 
 [env.load_screen_delete_dialogs]
