@@ -1,7 +1,6 @@
 from enum import Enum
 
 import numpy as np
-import rapidfuzz as fz
 
 from wa_image_preprocessors.FontAndBackDistance import FontAndBackDistancePreprocessor
 from wa_image_preprocessors.Grayscale import GrayscalePreprocessor

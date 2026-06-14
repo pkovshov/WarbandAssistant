@@ -19,6 +19,7 @@ from wa_model.dialog_model.gossip_about_character_model import *
 from .DialogScreen.DialogScreenEvent import DialogScreenEvent
 from .MapScreen.MapScreenEvent import MapScreenEvent
 from .GameScreenEvent import GameScreenEvent
+from .load_screen.load_screen_event import LoadScreenEvent
 
 
 class DialogScreenLogger:
@@ -27,14 +28,16 @@ class DialogScreenLogger:
         self.__logger = logging.getLogger(__name__)
         self.__lang = lang
         self.__eventHandlers = {
+            LoadScreenEvent: self.on_load_screen,
             DialogScreenEvent: self.on_dialog_screen,
-            MapScreenEvent: self.on_map_screen
+            MapScreenEvent: self.on_map_screen,
         }
         self.__prev_event_type = None
         self.__prev_map_date_timeofday = None
         self.__prev_dialog_title_ocr = None
         self.__prev_dialog_body_ocr = None
         self.__prev_dialog_relation = None
+        self.__prev_load_screen_delete_dialog = None
 
     @typechecked
     def on_game_screen_event(self, event: GameScreenEvent):
@@ -53,6 +56,13 @@ class DialogScreenLogger:
         self.__prev_dialog_title_ocr = None
         self.__prev_dialog_body_ocr = None
         self.__prev_dialog_relation = None
+        self.__prev_load_screen_delete_dialog = None
+
+    @typechecked
+    def on_load_screen(self, event: LoadScreenEvent):
+        if self.__prev_load_screen_delete_dialog != event.delete_dialog:
+            self.__prev_load_screen_delete_dialog = event.delete_dialog
+            self.__logger.info("Delete Dialog " + ("VISIBLE" if event.delete_dialog else "HIDDEN"))
 
     @typechecked
     def on_map_screen(self, event: MapScreenEvent):

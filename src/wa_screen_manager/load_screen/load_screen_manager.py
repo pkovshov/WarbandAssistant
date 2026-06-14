@@ -5,7 +5,8 @@ import numpy as np
 from wa_typechecker import typechecked
 from wa_language.Language import Language
 
-from .load_screen_button_bar_widget import _LoadScreenButtonBarButton, _LoadScreenButtonBarButtonWidget
+from .load_screen_button_bar_widget import LoadScreenButtonBarWidget
+from .load_screen_delete_dialog_widget import LoadScreenDeleteDialogWidget
 from .load_screen_event import LoadScreenEvent
 from ..BaseScreen.base_screen_manager import BaseScreenManager
 from ..utils.widget import UpdateStatus
@@ -16,18 +17,16 @@ class LoadScreenManager(BaseScreenManager):
     def __init__(self,
                  language: Language):
         super().__init__()
-        self._button_widgets = tuple(
-            _LoadScreenButtonBarButtonWidget(button=load_screen_button, language=language)
-            for load_screen_button in _LoadScreenButtonBarButton
-        )
+        self._button_bar_widget = LoadScreenButtonBarWidget(language=language)
+        self._delete_dialog_widget = LoadScreenDeleteDialogWidget(language=language)
 
     @typechecked
     def process_screenshot(self, screen: np.ndarray) -> LoadScreenEvent | None:
-        update_statuses = (widget.update(screen=screen)
-                           for widget in self._button_widgets)
-        if any(update_status is UpdateStatus.UNSTABLE_IMAGE
-               for update_status in update_statuses):
+        button_bar_update = self._button_bar_widget.update(screen=screen)
+        delete_dialog_update = self._delete_dialog_widget.update(screen=screen)
+        if (button_bar_update is UpdateStatus.UNSTABLE_IMAGE or
+            delete_dialog_update is UpdateStatus.UNSTABLE_IMAGE):
             return None
-        if all(widget.recognize() for widget in self._button_widgets):
-            return LoadScreenEvent()
-        return None
+        if not self._button_bar_widget.recognize():
+            return None
+        return LoadScreenEvent(delete_dialog=self._delete_dialog_widget.recognize())
