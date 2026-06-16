@@ -11,7 +11,7 @@ from ..utils.ocrs.tesseract_ocr import tesseract_ocr
 from ..utils.widget import BaseWidget, WidgetContainer, AbstractWidget
 
 
-class LoadScreenDeleteDialogWidget(WidgetContainer[bool]):
+class LoadScreenConfirmDeleteDialogWidget(WidgetContainer[bool]):
     def __init__(self, language: Language):
         self._dialog_widgets : tuple[AbstractWidget[bool], ...] = (
             _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.YES,

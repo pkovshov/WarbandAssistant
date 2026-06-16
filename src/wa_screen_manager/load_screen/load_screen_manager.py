@@ -6,7 +6,7 @@ from wa_typechecker import typechecked
 from wa_language.Language import Language
 
 from .load_screen_button_bar_widget import LoadScreenButtonBarWidget
-from .load_screen_delete_dialog_widget import LoadScreenDeleteDialogWidget
+from .load_screen_confirm_delete_dialog_widget import LoadScreenConfirmDeleteDialogWidget
 from .load_screen_event import LoadScreenEvent
 from ..BaseScreen.base_screen_manager import BaseScreenManager
 from ..utils.widget import UpdateStatus
@@ -18,7 +18,7 @@ class LoadScreenManager(BaseScreenManager):
                  language: Language):
         super().__init__()
         self._button_bar_widget = LoadScreenButtonBarWidget(language=language)
-        self._delete_dialog_widget = LoadScreenDeleteDialogWidget(language=language)
+        self._delete_dialog_widget = LoadScreenConfirmDeleteDialogWidget(language=language)
 
     @typechecked
     def process_screenshot(self, screen: np.ndarray) -> LoadScreenEvent | None:
