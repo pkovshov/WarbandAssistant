@@ -7,11 +7,11 @@ from wa_language.LangKey import LangKey
 from wa_language.Language import Language
 from wa_screen_manager.load_screen import load_screen_config as config
 from wa_screen_manager.utils.ocrs.tesseract_ocr import tesseract_ocr
-from wa_screen_manager.utils.widget import BaseWidget, WidgetContainer, AbstractWidget
+from wa_screen_manager.utils.widget import ImageDataWidget, ContainerDataWidget, AbstractWidget
 from wa_types import Box
 
 
-class LoadScreenButtonBarWidget(WidgetContainer[bool]):
+class LoadScreenButtonBarWidget(ContainerDataWidget[bool]):
     def __init__(self, language: Language):
         self._button_widgets : tuple[AbstractWidget[bool], ...] = tuple(
             _LoadScreenButtonBarButtonWidget(button=button,
@@ -20,8 +20,8 @@ class LoadScreenButtonBarWidget(WidgetContainer[bool]):
         )
         super().__init__(*self._button_widgets)
 
-    def recognize(self) -> bool:
-        return all(widget.recognize() for widget in self._button_widgets)
+    def _build_data(self) -> bool:
+        return all(widget.data() for widget in self._button_widgets)
 
 
 class _LoadScreenButtonBarButton(Enum):
@@ -38,7 +38,7 @@ class _LoadScreenButtonBarButton(Enum):
         return _BUTTON_BAR_BUTTON_LANG_KEYS[self]
 
 
-class _LoadScreenButtonBarButtonWidget(BaseWidget[bool]):
+class _LoadScreenButtonBarButtonWidget(ImageDataWidget[bool]):
     _image_preprocessor = FontAndBackDistancePreprocessor()
 
     def __init__(self, button: _LoadScreenButtonBarButton, language: Language):
@@ -48,7 +48,7 @@ class _LoadScreenButtonBarButtonWidget(BaseWidget[bool]):
         self._lang_code = language.language_code
         self._whitelist = "".join(set(self._lang_value))
 
-    def _do_recognize(self, image: np.ndarray) -> bool:
+    def _build_image_data(self, image: np.ndarray) -> bool:
         preprocessed_image = self._image_preprocessor.preprocess(image)
         text_ocr = tesseract_ocr(preprocessed_image,
                                  language_code=self._lang_code,

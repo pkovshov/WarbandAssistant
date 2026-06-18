@@ -29,7 +29,7 @@ def test_load_screen_confirm_delete_dialog_widget(image_path, language_code):
     widget = LoadScreenConfirmDeleteDialogWidget(languages_by_lang_code[language_code])
     assert widget.update(image) is UpdateStatus.UNSTABLE_IMAGE
     with pytest.raises(UnstableImageError):
-        widget.recognize()  # Dry run to simulate two identical images in a row
+        widget.data()  # Dry run to simulate two identical images in a row
     assert widget.update(image) is UpdateStatus.STABLE_IMAGE
-    recognized = widget.recognize()
+    recognized = widget.data()
     assert recognized is True, f"Delete dialog not recognized in {image_path}"

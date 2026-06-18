@@ -39,8 +39,8 @@ params = [
 def test_dialog_title_dataset(idx, language_code, relation_exp, image, widget):
     assert widget.update(image) is UpdateStatus.UNSTABLE_IMAGE
     with pytest.raises(UnstableImageError):
-        widget.recognize()  # Dry run to simulate two identical images in a row
+        widget.data()  # Dry run to simulate two identical images in a row
     assert widget.update(image) is UpdateStatus.STABLE_IMAGE
-    relation = widget.recognize()
+    relation = widget.data()
     assert relation == relation_exp, f"relation: {relation!r}, expected: {relation_exp!r}"
     assert relation is not None, f"relation: {relation!r}"

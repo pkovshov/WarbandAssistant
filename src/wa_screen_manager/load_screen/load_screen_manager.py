@@ -27,6 +27,6 @@ class LoadScreenManager(BaseScreenManager):
         if (button_bar_update is UpdateStatus.UNSTABLE_IMAGE or
             delete_dialog_update is UpdateStatus.UNSTABLE_IMAGE):
             return None
-        if not self._button_bar_widget.recognize():
+        if not self._button_bar_widget.data():
             return None
-        return LoadScreenEvent(delete_dialog=self._delete_dialog_widget.recognize())
+        return LoadScreenEvent(delete_dialog=self._delete_dialog_widget.data())

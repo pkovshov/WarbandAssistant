@@ -16,7 +16,7 @@ from .dialog_screen_config import relation_box
 from ..BaseScreen.ModelFuzzyParser import ModelFuzzyParser
 from ..utils.ocrs.tesseract_ocr import tesseract_ocr
 from ..utils.hashed_image import CRC32HashedImage
-from ..utils.widget import BaseWidget, _RecognitionValueT
+from ..utils.widget import ImageDataWidget
 
 _is_relation_key = key_checker("str_relation_reg1",
                               "str_morale_reg1")
@@ -103,14 +103,14 @@ def _recognize(region: np.ndarray, language_model: LanguageModel) -> int:
             raise _CannotRecognizeRegion("Non-integer relation") from error
 
 
-class DialogRelationWidget(BaseWidget[int | None]):
+class DialogRelationWidget(ImageDataWidget[int | None]):
     def __init__(self, language: Language):
         super().__init__(relation_box)
         language = _relation_language(language)
         self._relation_model = LanguageModel(model=_relation_model_definition,
                                              language=language)
 
-    def _do_recognize(self, image: np.array) -> int | None:
+    def _build_image_data(self, image: np.array) -> int | None:
         try:
             return _recognize(image, self._relation_model)
         except _CannotRecognizeRegion as error:

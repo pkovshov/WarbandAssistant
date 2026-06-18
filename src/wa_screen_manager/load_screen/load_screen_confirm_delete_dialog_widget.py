@@ -8,12 +8,12 @@ from wa_language.Language import Language
 from wa_types import Box
 from . import load_screen_config as config
 from ..utils.ocrs.tesseract_ocr import tesseract_ocr
-from ..utils.widget import BaseWidget, WidgetContainer, AbstractWidget
+from ..utils.widget import ImageDataWidget, ContainerDataWidget, AbstractWidget
 
 
-class LoadScreenConfirmDeleteDialogWidget(WidgetContainer[bool]):
+class LoadScreenConfirmDeleteDialogWidget(ContainerDataWidget[bool]):
     def __init__(self, language: Language):
-        self._dialog_widgets : tuple[AbstractWidget[bool], ...] = (
+        self._dialog_widgets : tuple[ImageDataWidget[bool], ...] = (
             _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.YES,
                                                 language=language),
             _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.NO,
@@ -22,8 +22,8 @@ class LoadScreenConfirmDeleteDialogWidget(WidgetContainer[bool]):
         )
         super().__init__(*self._dialog_widgets)
 
-    def recognize(self) -> bool:
-        return all(widget.recognize() for widget in self._dialog_widgets)
+    def _build_data(self) -> bool:
+        return all(widget.data() for widget in self._dialog_widgets)
 
 
 class _LoadScreenDeleteDialogButton(Enum):
@@ -39,7 +39,7 @@ class _LoadScreenDeleteDialogButton(Enum):
         return _DELETE_DIALOG_BUTTON_LANG_KEYS[self]
 
 
-class _LoadScreenDeleteDialogButtonWidget(BaseWidget[bool]):
+class _LoadScreenDeleteDialogButtonWidget(ImageDataWidget[bool]):
     _image_preprocessor = GrayscalePreprocessor()
 
     def __init__(self, button: _LoadScreenDeleteDialogButton, language: Language):
@@ -49,7 +49,7 @@ class _LoadScreenDeleteDialogButtonWidget(BaseWidget[bool]):
         self._lang_code = language.language_code
         self._whitelist = "".join(set(self._lang_value))
 
-    def _do_recognize(self, image: np.ndarray) -> bool:
+    def _build_image_data(self, image: np.ndarray) -> bool:
         preprocessed_image = self._image_preprocessor.preprocess(image)
         text_ocr = tesseract_ocr(preprocessed_image,
                                  language_code=self._lang_code,
@@ -57,7 +57,7 @@ class _LoadScreenDeleteDialogButtonWidget(BaseWidget[bool]):
         return text_ocr == self._lang_value
 
 
-class _LoadScreenDeleteDialogBodyWidget(BaseWidget[bool]):
+class _LoadScreenDeleteDialogBodyWidget(ImageDataWidget[bool]):
     _image_preprocessor = GrayscalePreprocessor()
 
     def __init__(self, language: Language):
@@ -66,7 +66,7 @@ class _LoadScreenDeleteDialogBodyWidget(BaseWidget[bool]):
         self._lang_code = language.language_code
         self._whitelist = "".join(set(self._lang_value))
 
-    def _do_recognize(self, image: np.ndarray) -> bool:
+    def _build_image_data(self, image: np.ndarray) -> bool:
         preprocessed_image = self._image_preprocessor.preprocess(image)
         text_ocr = tesseract_ocr(preprocessed_image,
                                  language_code=self._lang_code,

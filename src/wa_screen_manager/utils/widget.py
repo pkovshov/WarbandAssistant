@@ -16,77 +16,132 @@ class UpdateStatus(Enum):
     UNSTABLE_IMAGE = "UNSTABLE_IMAGE"
 
 
-class UnstableImageError(Exception):
+class AbstractWidget(ABC):
+    def update(self, screen: np.ndarray) -> UpdateStatus:
+        update_status = self._do_update(screen)
+        self._on_update(update_status)
+        return update_status
+
+    @property
+    @abstractmethod
+    def crop_box(self) -> Box: ...
+
+    @abstractmethod
+    def _do_update(self, screen: np.ndarray) -> UpdateStatus: ...
+
+    def _on_update(self, update_staus: UpdateStatus):
+        """Hook that is called on image update"""
+
+
+class ImageDataWidgetError(Exception):
     """
-    Raises when two subsequent are not equal.
+    Common error for ImageDataWidget
+    """
+
+
+class NoUpdateError(ImageDataWidgetError):
+    """
+    Raises when data is fetched from None image.
 
     Prevents screen tearing.
     """
 
-class _UndefinedRecognitionValueType:
+class UnstableImageError(ImageDataWidgetError):
+    """
+    Raises when data is fetched from unstable image.
+
+    Prevents screen tearing.
+    """
+
+_DataT = TypeVar("_DataT")
+
+class _NoUpdateValueType:
     __slots__ = ()
-    def __repr__(self): return "_UndefinedRecognitionValue"
+    def __repr__(self): return "_NoUpdateValue"
 
 
-_UndefinedRecognitionValue = _UndefinedRecognitionValueType()
+_NoUpdateValue = _NoUpdateValueType()
 
 
-_RecognitionValueT = TypeVar("_RecognitionValueT")
+class AbstractDataWidget(AbstractWidget, Generic[_DataT]):
+    def __init__(self):
+        super().__init__()
+        self._data : _DataT | UpdateStatus | _NoUpdateValueType = _NoUpdateValueType
+
+    def _on_update(self, update_staus: UpdateStatus):
+        match update_staus:
+            case UpdateStatus.UNSTABLE_IMAGE:
+                self._data = UpdateStatus.UNSTABLE_IMAGE
+            case UpdateStatus.STABLE_IMAGE:
+                # do not rewrite existent _DataT instance
+                if self._data in (_NoUpdateValue, UpdateStatus.UNSTABLE_IMAGE):
+                    self._data = UpdateStatus.STABLE_IMAGE
+            case _:
+                raise ValueError(f"Unprocessed {update_staus}")
+
+    def data(self) -> _DataT:
+        """
+        Caution: Do not call data() without calling update.
+        Caution: Do not call data() after update returns UNSTABLE_IMAGE status.
+        """
+        if self._data is UpdateStatus.UNSTABLE_IMAGE:
+            raise UnstableImageError
+        elif self._data is _NoUpdateValue:
+            raise NoUpdateError
+        elif self._data is UpdateStatus.STABLE_IMAGE:
+            self._data = self._build_data()
+        return self._build_data()
 
 
-class AbstractWidget(Generic[_RecognitionValueT], ABC):
     @abstractmethod
-    def update(self, screen: np.ndarray) -> UpdateStatus: ...
+    def _build_data(self) -> _DataT: ...
+
+
+class ImageWidget(AbstractWidget):
+    def __init__(self, crop_box: Box):
+        super().__init__()
+        self._image: CRC32HashedImage = CRC32HashedImage()
+        self._crop_box = crop_box
+
+    @property
+    def crop_box(self) -> Box:
+        return self._crop_box
+
+    def _do_update(self, screen: np.ndarray) -> UpdateStatus:
+        image = CRC32HashedImage(screen[self._crop_box.slice])
+        changed = self._image != image
+        self._image = image
+        return UpdateStatus.UNSTABLE_IMAGE if changed else UpdateStatus.STABLE_IMAGE
+
+
+class ImageDataWidget(ImageWidget, AbstractDataWidget[_DataT], ABC):
+    def __init__(self, crop_box: Box):
+        super().__init__(crop_box=crop_box)
+
+    def _build_data(self) -> _DataT:
+        assert self._image.image is not None
+        return self._build_image_data(self._image.image)
 
     @abstractmethod
-    def recognize(self) -> _RecognitionValueT: ...
+    def _build_image_data(self, image: np.array) -> _DataT: ...
 
 
-class WidgetContainer(AbstractWidget[_RecognitionValueT], ABC):
-    def __init__(self, *widgets):
+class ContainerDataWidget(AbstractDataWidget[_DataT], ABC):
+    def __init__(self, *widgets: AbstractWidget, use_background_widget: bool = False):
+        super().__init__()
         self._widgets = widgets
+        self._background_widget = ImageWidget(self.crop_box) if use_background_widget else None
 
-    def update(self, screen: np.ndarray) -> UpdateStatus:
+    @property
+    def crop_box(self) -> Box:
+        return Box.union(*(widget.crop_box for widget in self._widgets))
+
+    def _do_update(self, screen: np.ndarray) -> UpdateStatus:
         update_statuses = tuple(widget.update(screen=screen)
                                 for widget in self._widgets)
-        return (UpdateStatus.UNSTABLE_IMAGE
+        return (self._background_widget.update(screen)
+                if self._background_widget is not None
+                else UpdateStatus.UNSTABLE_IMAGE
                 if any(update_status is UpdateStatus.UNSTABLE_IMAGE
                        for update_status in update_statuses)
                 else UpdateStatus.STABLE_IMAGE)
-
-
-class BaseWidget(AbstractWidget[_RecognitionValueT]):
-    def __init__(self, crop_box: Box):
-        self._cached_image : CRC32HashedImage = CRC32HashedImage()
-        self._crop_box = crop_box
-        self._recognition_value : _RecognitionValueT | _UndefinedRecognitionValueType = _UndefinedRecognitionValue
-        self._stable_image : bool = False
-
-    def update(self, screen: np.ndarray) -> UpdateStatus:
-        cached_image = CRC32HashedImage(screen[self._crop_box.slice])
-        update = self._cached_image != cached_image
-        self._on_cached_image_update(update, self._cached_image, cached_image)
-        self._cached_image = cached_image
-        return UpdateStatus.UNSTABLE_IMAGE if update else UpdateStatus.STABLE_IMAGE
-
-    def recognize(self) -> _RecognitionValueT:
-        """
-        Recognize current image
-
-        Caution: Do not call recognize if update returned UNSTABLE_IMAGE update status.
-        """
-        if not self._stable_image:
-            raise UnstableImageError
-        if self._recognition_value is _UndefinedRecognitionValue:
-            self._recognition_value = self._do_recognize(self._cached_image.image)
-        return self._recognition_value
-
-    def _on_cached_image_update(self, update: bool, prev: HashedImage, curr: HashedImage):
-        if update:
-            self._recognition_value = _UndefinedRecognitionValue
-            self._stable_image = False
-        else:
-            self._stable_image = True
-
-    @abstractmethod
-    def _do_recognize(self, image: np.array) -> _RecognitionValueT: ...

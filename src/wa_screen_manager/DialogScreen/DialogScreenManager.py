@@ -58,7 +58,7 @@ class DialogScreenManager(BaseScreenManager):
                 if self.__relation_widget.update(img) is UpdateStatus.UNSTABLE_IMAGE:
                     relation = None
                 else:
-                    relation = self.__relation_widget.recognize()
+                    relation = self.__relation_widget.data()
                 body_ocr = self.__body_ocr.ocr(img)
                 if body_ocr is NonStable:
                     body_ocr = None
