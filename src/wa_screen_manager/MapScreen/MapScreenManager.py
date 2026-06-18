@@ -11,7 +11,7 @@ from ..BaseScreen.GameScreenEventDispatcher import GameScreenEventDispatcher
 from .MapScreenEvent import MapScreenEvent
 from .MapScreenCalendarOCR import MapScreenCalendarOCR
 from .MapScreenCalendarFuzzyParser import MapScreenCalendarFuzzyParser
-from ..BaseScreen.base_screen_manager import BaseScreenManager
+from ..BaseScreen.base_screen_manager import BaseScreenManager, ScreenResult
 
 
 class MapScreenManager(BaseScreenManager):
@@ -38,16 +38,14 @@ class MapScreenManager(BaseScreenManager):
                                                                     timeofday_model)
 
     @typechecked
-    def process_screenshot(self, img: np.ndarray) -> MapScreenEvent | None:
-        event = None
+    def process_screenshot(self, img: np.ndarray) -> MapScreenEvent | ScreenResult:
         calendar_ocr = self.__calendar_ocr.ocr(img)
         if calendar_ocr is NonStable:
-            calendar_ocr = None
-        if calendar_ocr is not None:
-            date_timeofday = self.__calendar_fuzzy_parser.calendar(calendar_ocr)
-            if date_timeofday is not None:
-                event = MapScreenEvent(image=img,
-                                       calendar_ocr=calendar_ocr,
-                                       calendar_overlapped=None,
-                                       date_timeofday=date_timeofday)
-        return event
+            return ScreenResult.UNSTABLE_IMAGE
+        date_timeofday = self.__calendar_fuzzy_parser.calendar(calendar_ocr)
+        if date_timeofday is None:
+            return ScreenResult.UNRECOGNIZED_SCREEN
+        return MapScreenEvent(image=img,
+                               calendar_ocr=calendar_ocr,
+                               calendar_overlapped=None,
+                               date_timeofday=date_timeofday)

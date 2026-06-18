@@ -9,7 +9,7 @@ from wa_language.Language import Language
 from wa_language.LangVar import PlayerSex
 from wa_model.dialog_model.DialogBodyModel import DialogBodyModel
 from .dialog_relation_widget import DialogRelationWidget
-from ..BaseScreen.base_screen_manager import BaseScreenManager
+from ..BaseScreen.base_screen_manager import BaseScreenManager, ScreenResult
 from ..BaseScreen.BaseOCR import NonStable
 from .DialogScreenEvent import DialogScreenEvent
 from .DialogScreenOCRs import DialogScreenTitleOCR, DialogBodyOCR
@@ -46,31 +46,29 @@ class DialogScreenManager(BaseScreenManager):
                                         whitelist=self.__body_model.symbols)
         self.__body_parser = DialogBodyFuzzyParser(self.__body_model)
 
-    def process_screenshot(self, img: np.ndarray) -> DialogScreenEvent | None:
-        event = None
+    def process_screenshot(self, img: np.ndarray) -> DialogScreenEvent | ScreenResult:
         title_ocr = self.__title_ocr.ocr(img)
         if title_ocr is NonStable:
-            title_ocr = None
-        if title_ocr is not None:
-            title_ocr_prep = self.__title_parser.prep(title_ocr)
-            title_keys = self.__title_parser.keys(title_ocr_prep)
-            if title_keys:
-                if self.__relation_widget.update(img) is UpdateStatus.UNSTABLE_IMAGE:
-                    relation = None
-                else:
-                    relation = self.__relation_widget.data()
-                body_ocr = self.__body_ocr.ocr(img)
-                if body_ocr is NonStable:
-                    body_ocr = None
-                body_bounds = tuple()
-                if body_ocr is not None:
-                    body_bounds = self.__body_parser.bounds(body_ocr=body_ocr, title_keys=title_keys)
-                event = DialogScreenEvent(image=img,
-                                          title_ocr=title_ocr,
-                                          title_ocr_prep=title_ocr_prep,
-                                          title_keys=title_keys,
-                                          body_ocr=body_ocr,
-                                          body_bounds=body_bounds,
-                                          relation_ocr=None,
-                                          relation=relation)
-        return event
+            return ScreenResult.UNSTABLE_IMAGE
+        title_ocr_prep = self.__title_parser.prep(title_ocr)
+        title_keys = self.__title_parser.keys(title_ocr_prep)
+        if not title_keys:
+            return ScreenResult.UNRECOGNIZED_SCREEN
+        if self.__relation_widget.update(img) is UpdateStatus.UNSTABLE_IMAGE:
+            relation = None
+        else:
+            relation = self.__relation_widget.data()
+        body_ocr = self.__body_ocr.ocr(img)
+        if body_ocr is NonStable:
+            body_ocr = None
+        body_bounds = tuple()
+        if body_ocr is not None:
+            body_bounds = self.__body_parser.bounds(body_ocr=body_ocr, title_keys=title_keys)
+        return DialogScreenEvent(image=img,
+                                 title_ocr=title_ocr,
+                                 title_ocr_prep=title_ocr_prep,
+                                 title_keys=title_keys,
+                                 body_ocr=body_ocr,
+                                 body_bounds=body_bounds,
+                                 relation_ocr=None,
+                                 relation=relation)
