@@ -10,7 +10,6 @@ from wa_config import game_conf
 from wa_types import LanguageCode
 from wa_language import Language
 from wa_language.LangVar import PlayerSex
-from .SampleMatch import SampleMatch
 from .DialogScreen.DialogScreenManager import DialogScreenManager
 from .MapScreen.MapScreenManager import MapScreenManager
 from .BaseScreen.GameScreenEventDispatcher import GameScreenEventDispatcher
@@ -66,27 +65,6 @@ class GameScreenManager(GameScreenEventDispatcher):
         self.__logger.info("Player: name {}, sex {}"
                            .format("NOT defined" if player_name is None else f"= {repr(player_name)}",
                                    "NOT defined" if player_sex is None else f"= {player_sex.value}"))
-
-    @staticmethod
-    def screen_manager_match(*screen_managers):
-        screen_managers_cycle_iter = itertools.cycle(screen_managers)
-        screenshot = yield None
-        # infinite loop
-        while screenshot is not None:
-            # start processing from the last used screen manager
-            # that is strictly needed if it matched the previous screenshot
-            slice_start = len(screen_managers) - 1
-            # end processing after trying all the screen managers
-            slice_end = slice_start + len(screen_managers)
-            # process screenshot
-            for screen_manager in itertools.islice(screen_managers_cycle_iter,
-                                                   slice_start,
-                                                   slice_end):
-                if screen_manager.process(screenshot) is not SampleMatch.FAIL:
-                    screenshot = yield True
-                    break
-            else:
-                screenshot = yield False
 
     @typechecked
     def run(self, monitor_idx: int):
