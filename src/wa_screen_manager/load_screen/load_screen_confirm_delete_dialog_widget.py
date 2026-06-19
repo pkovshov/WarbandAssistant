@@ -11,7 +11,12 @@ from ..utils.ocrs.tesseract_ocr import tesseract_ocr
 from ..utils.widget import ImageDataWidget, ContainerDataWidget, AbstractWidget
 
 
-class LoadScreenConfirmDeleteDialogWidget(ContainerDataWidget[bool]):
+class LoadScreenConfirmDeleteDialogWidgetData(Enum):
+    VISIBLE = "VISIBLE"
+    HIDDEN = "HIDDEN"
+
+
+class LoadScreenConfirmDeleteDialogWidget(ContainerDataWidget[LoadScreenConfirmDeleteDialogWidgetData]):
     def __init__(self, language: Language):
         self._dialog_widgets : tuple[ImageDataWidget[bool], ...] = (
             _LoadScreenDeleteDialogButtonWidget(button=_LoadScreenDeleteDialogButton.YES,
@@ -22,8 +27,10 @@ class LoadScreenConfirmDeleteDialogWidget(ContainerDataWidget[bool]):
         )
         super().__init__(*self._dialog_widgets)
 
-    def _build_data(self) -> bool:
-        return all(widget.data() for widget in self._dialog_widgets)
+    def _build_data(self) -> LoadScreenConfirmDeleteDialogWidgetData:
+        return (LoadScreenConfirmDeleteDialogWidgetData.VISIBLE
+                if all(widget.data() for widget in self._dialog_widgets)
+                else LoadScreenConfirmDeleteDialogWidgetData.HIDDEN)
 
 
 class _LoadScreenDeleteDialogButton(Enum):
@@ -39,7 +46,10 @@ class _LoadScreenDeleteDialogButton(Enum):
         return _DELETE_DIALOG_BUTTON_LANG_KEYS[self]
 
 
-class _LoadScreenDeleteDialogButtonWidget(ImageDataWidget[bool]):
+class _LoadScreenDeleteDialogButtonWidget(
+    # If the caption recognized (True) or not (False)
+    ImageDataWidget[bool]
+):
     _image_preprocessor = GrayscalePreprocessor()
 
     def __init__(self, button: _LoadScreenDeleteDialogButton, language: Language):
@@ -57,7 +67,10 @@ class _LoadScreenDeleteDialogButtonWidget(ImageDataWidget[bool]):
         return text_ocr == self._lang_value
 
 
-class _LoadScreenDeleteDialogBodyWidget(ImageDataWidget[bool]):
+class _LoadScreenDeleteDialogBodyWidget(
+    # If the caption recognized (True) or not (False)
+    ImageDataWidget[bool]
+):
     _image_preprocessor = GrayscalePreprocessor()
 
     def __init__(self, language: Language):

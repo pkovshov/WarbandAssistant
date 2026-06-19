@@ -1,17 +1,16 @@
+from dataclasses import dataclass
+
 from wa_screen_manager.GameScreenEvent import GameScreenEvent
-from wa_typechecker import typechecked
+from wa_screen_manager.load_screen.game_slots_widget import SelectedSlotType
 
 
 class LoadScreenEvent(GameScreenEvent):
-    @typechecked
-    def __init__(self, delete_dialog: bool):
-        self.__delete_dialog = delete_dialog
+    """Base class for Load Screen Events"""
 
-    def __eq__(self, other):
-        if not isinstance(other, LoadScreenEvent):
-            return NotImplemented
-        return self.__delete_dialog == other.__delete_dialog
+@dataclass(frozen=True)
+class LoadScreenInvalidEvent(LoadScreenEvent):
+    """Selected game slot cannot be detected"""
 
-    @property
-    def delete_dialog(self):
-        return self.__delete_dialog
+@dataclass(frozen=True)
+class LoadScreenSlotEvent(LoadScreenEvent):
+    selected_game_slot: SelectedSlotType | None

@@ -17,6 +17,9 @@ class HashedImage(ABC, Generic[HashTypeT]):
             else self._do_hash(image.tobytes())
         )
 
+    def __hash__(self):
+        return self._hash
+
     def __eq__(self, other):
         return (isinstance(other, HashedImage) and
                 self._hash == other._hash and

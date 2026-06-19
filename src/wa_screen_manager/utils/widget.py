@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, Literal
 
 import numpy as np
 
@@ -17,6 +17,9 @@ class UpdateStatus(Enum):
 
 
 class AbstractWidget(ABC):
+    def __init__(self):
+        self.reset()
+
     def update(self, screen: np.ndarray) -> UpdateStatus:
         update_status = self._do_update(screen)
         self._on_update(update_status)
@@ -25,6 +28,9 @@ class AbstractWidget(ABC):
     @property
     @abstractmethod
     def crop_box(self) -> Box: ...
+
+    def reset(self):
+        pass
 
     @abstractmethod
     def _do_update(self, screen: np.ndarray) -> UpdateStatus: ...
@@ -55,18 +61,13 @@ class UnstableImageError(ImageDataWidgetError):
 
 _DataT = TypeVar("_DataT")
 
-class _NoUpdateValueType:
-    __slots__ = ()
-    def __repr__(self): return "_NoUpdateValue"
 
-
-_NoUpdateValue = _NoUpdateValueType()
+class _NoUpdateType(Enum):
+    NO_UPDATE = "NO_UPDATE"
 
 
 class AbstractDataWidget(AbstractWidget, Generic[_DataT]):
-    def __init__(self):
-        super().__init__()
-        self._data : _DataT | UpdateStatus | _NoUpdateValueType = _NoUpdateValueType
+    _data: _DataT | UpdateStatus | Literal[_NoUpdateType.NO_UPDATE]
 
     def _on_update(self, update_staus: UpdateStatus):
         match update_staus:
@@ -74,10 +75,14 @@ class AbstractDataWidget(AbstractWidget, Generic[_DataT]):
                 self._data = UpdateStatus.UNSTABLE_IMAGE
             case UpdateStatus.STABLE_IMAGE:
                 # do not rewrite existent _DataT instance
-                if self._data in (_NoUpdateValue, UpdateStatus.UNSTABLE_IMAGE):
+                if self._data in (_NoUpdateType.NO_UPDATE, UpdateStatus.UNSTABLE_IMAGE):
                     self._data = UpdateStatus.STABLE_IMAGE
             case _:
                 raise ValueError(f"Unprocessed {update_staus}")
+
+    def reset(self):
+        super().reset()
+        self._data = _NoUpdateType
 
     def data(self) -> _DataT:
         """
@@ -86,11 +91,11 @@ class AbstractDataWidget(AbstractWidget, Generic[_DataT]):
         """
         if self._data is UpdateStatus.UNSTABLE_IMAGE:
             raise UnstableImageError
-        elif self._data is _NoUpdateValue:
+        elif self._data is _NoUpdateType.NO_UPDATE:
             raise NoUpdateError
         elif self._data is UpdateStatus.STABLE_IMAGE:
             self._data = self._build_data()
-        return self._build_data()
+        return self._data
 
 
     @abstractmethod
@@ -98,14 +103,22 @@ class AbstractDataWidget(AbstractWidget, Generic[_DataT]):
 
 
 class ImageWidget(AbstractWidget):
+    _image: HashedImage
+
     def __init__(self, crop_box: Box):
         super().__init__()
-        self._image: CRC32HashedImage = CRC32HashedImage()
         self._crop_box = crop_box
+
+    def reset(self):
+        self._image = CRC32HashedImage()
 
     @property
     def crop_box(self) -> Box:
         return self._crop_box
+
+    @property
+    def hashed_image(self) -> HashedImage:
+        return self._image
 
     def _do_update(self, screen: np.ndarray) -> UpdateStatus:
         image = CRC32HashedImage(screen[self._crop_box.slice])
@@ -128,9 +141,16 @@ class ImageDataWidget(ImageWidget, AbstractDataWidget[_DataT], ABC):
 
 class ContainerDataWidget(AbstractDataWidget[_DataT], ABC):
     def __init__(self, *widgets: AbstractWidget, use_background_widget: bool = False):
-        super().__init__()
         self._widgets = widgets
         self._background_widget = ImageWidget(self.crop_box) if use_background_widget else None
+        super().__init__()
+
+    def reset(self):
+        super().reset()
+        for widget in self._widgets:
+            widget.reset()
+        if self._background_widget is not None:
+            self._background_widget.reset()
 
     @property
     def crop_box(self) -> Box:
@@ -139,9 +159,14 @@ class ContainerDataWidget(AbstractDataWidget[_DataT], ABC):
     def _do_update(self, screen: np.ndarray) -> UpdateStatus:
         update_statuses = tuple(widget.update(screen=screen)
                                 for widget in self._widgets)
-        return (self._background_widget.update(screen)
-                if self._background_widget is not None
-                else UpdateStatus.UNSTABLE_IMAGE
-                if any(update_status is UpdateStatus.UNSTABLE_IMAGE
+        if self._background_widget is not None:
+            background_update_status = self._background_widget.update(screen)
+            if background_update_status is UpdateStatus.STABLE_IMAGE:
+                if any(update_status is not UpdateStatus.STABLE_IMAGE
+                       for update_status in update_statuses):
+                    raise Exception("Some widget images are not stable while bound background image is stable")
+            return background_update_status
+        return (UpdateStatus.STABLE_IMAGE
+                if all(update_status is UpdateStatus.STABLE_IMAGE
                        for update_status in update_statuses)
-                else UpdateStatus.STABLE_IMAGE)
+                else UpdateStatus.UNSTABLE_IMAGE)

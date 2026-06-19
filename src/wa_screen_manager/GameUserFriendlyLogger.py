@@ -19,7 +19,8 @@ from wa_model.dialog_model.gossip_about_character_model import *
 from .DialogScreen.DialogScreenEvent import DialogScreenEvent
 from .MapScreen.MapScreenEvent import MapScreenEvent
 from .GameScreenEvent import GameScreenEvent
-from .load_screen.load_screen_event import LoadScreenEvent
+from .load_screen import load_screen_event
+from .load_screen.load_screen_event import LoadScreenSlotEvent, LoadScreenInvalidEvent
 
 
 class DialogScreenLogger:
@@ -28,7 +29,9 @@ class DialogScreenLogger:
         self.__logger = logging.getLogger(__name__)
         self.__lang = lang
         self.__eventHandlers = {
-            LoadScreenEvent: self.on_load_screen,
+            # TODO: join LoadScreenSlotEvent and LoadScreenInvalidEvent into one handler
+            LoadScreenSlotEvent: self.on_load_screen_slot,
+            LoadScreenInvalidEvent: self.on_load_screen_error,
             DialogScreenEvent: self.on_dialog_screen,
             MapScreenEvent: self.on_map_screen,
         }
@@ -37,13 +40,18 @@ class DialogScreenLogger:
         self.__prev_dialog_title_ocr = None
         self.__prev_dialog_body_ocr = None
         self.__prev_dialog_relation = None
-        self.__prev_load_screen_delete_dialog = None
+        self.__prev_load_screen_slot_event = None
+        self.__prev_load_screen_invalid_event = None
 
     @typechecked
     def on_game_screen_event(self, event: GameScreenEvent):
         if self.__prev_event_type != type(event):
             self.__prev_event_type = type(event)
-            screen_name = event.__class__.__name__.replace("ScreenEvent", " Screen")
+            match event.__class__:
+                case load_screen_event.LoadScreenSlotEvent | load_screen_event.LoadScreenInvalidEvent:
+                    screen_name = "LoadScreen"
+                case _:
+                    screen_name = event.__class__.__name__.replace("ScreenEvent", " Screen")
             self.__logger.info(f"=== {screen_name} =========="[:23])
             self.clear_cache()
         event_handler = self.__eventHandlers.get(type(event))
@@ -56,13 +64,19 @@ class DialogScreenLogger:
         self.__prev_dialog_title_ocr = None
         self.__prev_dialog_body_ocr = None
         self.__prev_dialog_relation = None
-        self.__prev_load_screen_delete_dialog = None
+        self.__prev_load_screen_slot_event = None
+        self.__prev_load_screen_invalid_event = None
 
     @typechecked
-    def on_load_screen(self, event: LoadScreenEvent):
-        if self.__prev_load_screen_delete_dialog != event.delete_dialog:
-            self.__prev_load_screen_delete_dialog = event.delete_dialog
-            self.__logger.info("Delete Dialog " + ("VISIBLE" if event.delete_dialog else "HIDDEN"))
+    def on_load_screen_slot(self, event: LoadScreenSlotEvent):
+        if self.__prev_load_screen_slot_event != event:
+            self.__prev_load_screen_slot_event = event
+            self.__logger.info(f"Selected: {event.selected_game_slot}")
+
+    def on_load_screen_error(self, event: LoadScreenInvalidEvent):
+        if self.__prev_load_screen_invalid_event != event:
+            self.__prev_load_screen_invalid_event = event
+            self.__logger.info("INVALID STATE")
 
     @typechecked
     def on_map_screen(self, event: MapScreenEvent):
