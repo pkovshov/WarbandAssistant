@@ -22,6 +22,9 @@ class LoadScreenManager(BaseScreenManager):
         self._button_bar_widget = LoadScreenButtonBarWidget(language=language)
         self._game_slots_widget = LoadScreenGameSlotsWidget(language=language)
 
+    def on_exit(self):
+        self._game_slots_widget.reset()
+
     @typechecked
     def process_screenshot(self, screen: np.ndarray) -> LoadScreenEvent | ScreenResult:
         button_bar_update = self._button_bar_widget.update(screen=screen)
@@ -30,12 +33,6 @@ class LoadScreenManager(BaseScreenManager):
             game_slots_update is UpdateStatus.UNSTABLE_IMAGE):
             return ScreenResult.UNSTABLE_IMAGE
         if not self._button_bar_widget.data():
-            # BUG: After collapsing and subsequent restoring game window
-            #      we reset the LoadScreenManager state.
-            #      That leads an invalid state for the case
-            #      Confirm Delete Dialog Widget was visible while game window was collapsed.
-            # suppose exit from the screen by the caller algorithm
-            self._game_slots_widget.reset()
             return ScreenResult.UNRECOGNIZED_SCREEN
         game_slots_data = self._game_slots_widget.data()
         if isinstance(game_slots_data, LoadScreenGameSlotsWidgetData):

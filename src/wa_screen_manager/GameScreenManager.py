@@ -81,21 +81,23 @@ class GameScreenManager(GameScreenEventDispatcher):
                 screenshot = np.array(screenshot)[:, :, :3]  # BGRA -> BGR
                 # process screenshot
                 event = None
-                screen_manager = last_screen_manager
+                prev_screen_manager = exam_screen_manager = last_screen_manager
                 while True:
-                    screen_result = screen_manager.process_screenshot(screenshot)
+                    screen_result = exam_screen_manager.process_screenshot(screenshot)
                     if (screen_manager_matches_screen and
                         screen_result is ScreenResult.UNSTABLE_IMAGE
                         ):
                         break
                     if isinstance(screen_result, GameScreenEvent):
-                        last_screen_manager = screen_manager
+                        last_screen_manager = exam_screen_manager
                         screen_manager_matches_screen = True
                         event = screen_result
+                        if prev_screen_manager is not exam_screen_manager:
+                            prev_screen_manager.on_exit()
                         break
-                    screen_manager = next(screen_managers_cycle_iter)
+                    exam_screen_manager = next(screen_managers_cycle_iter)
                     screen_manager_matches_screen = False
-                    if screen_manager is last_screen_manager:
+                    if exam_screen_manager is last_screen_manager:
                         event = UnknownScreenEvent()
                         break
                 if event is not None:

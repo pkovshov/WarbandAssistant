@@ -15,3 +15,6 @@ class BaseScreenManager(ABC):
     @abstractmethod
     def process_screenshot(self, img: np.ndarray) -> GameScreenEvent | ScreenResult:
         ...
+
+    def on_exit(self):
+        """Call when find another appropriate screen"""
