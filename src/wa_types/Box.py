@@ -64,6 +64,21 @@ class Box(_BaseBox):
     def point(self) -> Tuple[int, int]:
         return self.l, self.t
 
+    @staticmethod
+    def union(*boxes : 'Box') -> 'Box':
+        """Return the box that contains all the passed boxes
+        >>> Box.union(Box(10, 20, 30, 40), Box(5, 25, 35, 38))
+        Box(l=5, t=20, r=35, b=40)
+        >>> Box.union(Box(0, 0, 100, 100))
+        Box(l=0, t=0, r=100, b=100)
+        """
+        return Box(
+            l = min(box.l for box in boxes),
+            t = min(box.t for box in boxes),
+            r = max(box.r for box in boxes),
+            b = max(box.b for box in boxes),
+        )
+
     def __add__(self, offset: Tuple[int, int]) -> "Box":
         x, y = offset
         return Box(l=self.l + x,
@@ -92,8 +107,8 @@ class Box(_BaseBox):
 
 
 if __name__ == "__main__":
-    box = Box(100, 200, 300, 400)
-    print(box)
+    box_ = Box(100, 200, 300, 400)
+    print(box_)
     point = Box.point
     print(point)
     # import doctest

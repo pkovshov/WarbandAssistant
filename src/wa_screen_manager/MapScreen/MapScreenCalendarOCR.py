@@ -4,7 +4,7 @@ from wa_typechecker import typechecked
 from wa_types import LanguageCode
 from wa_screen_manager.BaseScreen.BaseOCR import BaseOCR
 from wa_image_preprocessors.Identity import IdentityPreprocessor
-from ..BaseScreen.rapid_ocr import rapid_ocr_two_lines
+from ..utils.ocrs.rapid_ocr import rapid_ocr_two_lines
 
 
 class MapScreenCalendarOCR(BaseOCR):

@@ -10,13 +10,14 @@ from wa_config import game_conf
 from wa_types import LanguageCode
 from wa_language import Language
 from wa_language.LangVar import PlayerSex
-from .SampleMatch import SampleMatch
+from .BaseScreen.base_screen_manager import ScreenResult
 from .DialogScreen.DialogScreenManager import DialogScreenManager
 from .MapScreen.MapScreenManager import MapScreenManager
 from .BaseScreen.GameScreenEventDispatcher import GameScreenEventDispatcher
 from .GameUserFriendlyLogger import DialogScreenLogger
 from .DatasetProcessors import MasterDatasetsProcessor
-from .GameScreenEvent import UnknownScreenEvent
+from .GameScreenEvent import UnknownScreenEvent, GameScreenEvent
+from .load_screen.load_screen_manager import LoadScreenManager
 
 
 class GameScreenManager(GameScreenEventDispatcher):
@@ -47,7 +48,8 @@ class GameScreenManager(GameScreenEventDispatcher):
         # create screen managers, collect event dispatchers
         self.__screen_managers = (
             MapScreenManager(lang),
-            DialogScreenManager(lang, player_sex)
+            DialogScreenManager(lang, player_sex),
+            LoadScreenManager(lang)
         )
         # create datasets processor and register it's game screen event handler
         if datasets:
@@ -65,36 +67,11 @@ class GameScreenManager(GameScreenEventDispatcher):
                            .format("NOT defined" if player_name is None else f"= {repr(player_name)}",
                                    "NOT defined" if player_sex is None else f"= {player_sex.value}"))
 
-    @staticmethod
-    def screen_manager_match(*screen_managers):
-        screen_managers_cycle_iter = itertools.cycle(screen_managers)
-        screenshot = yield None
-        # infinite loop
-        while screenshot is not None:
-            # start processing from the last used screen manager
-            # that is strictly needed if it matched the previous screenshot
-            slice_start = len(screen_managers) - 1
-            # end processing after trying all the screen managers
-            slice_end = slice_start + len(screen_managers)
-            # process screenshot
-            for screen_manager in itertools.islice(screen_managers_cycle_iter,
-                                                   slice_start,
-                                                   slice_end):
-                if screen_manager.process(screenshot) is not SampleMatch.FAIL:
-                    screenshot = yield True
-                    break
-            else:
-                screenshot = yield False
-
     @typechecked
     def run(self, monitor_idx: int):
-        # # prepare screen_manager_match generator and initialize got_match
-        # screen_manager_match = self.screen_manager_match(self.__map_screen_manager,
-        #                                                  self.__dialog_screen_manger)
-        # next(screen_manager_match)
-        # got_match = True
         screen_managers_cycle_iter = itertools.cycle(self.__screen_managers)
         last_screen_manager = next(screen_managers_cycle_iter)
+        screen_manager_matches_screen = False
         # got sct and use it as a context object
         with mss.mss() as sct:
             monitor = sct.monitors[monitor_idx]
@@ -103,15 +80,25 @@ class GameScreenManager(GameScreenEventDispatcher):
                 screenshot = sct.grab(monitor)
                 screenshot = np.array(screenshot)[:, :, :3]  # BGRA -> BGR
                 # process screenshot
-                screen_manager = last_screen_manager
+                event = None
+                prev_screen_manager = exam_screen_manager = last_screen_manager
                 while True:
-                    event = screen_manager.process_screenshot(screenshot)
-                    if event is not None:
-                        last_screen_manager = screen_manager
+                    screen_result = exam_screen_manager.process_screenshot(screenshot)
+                    if (screen_manager_matches_screen and
+                        screen_result is ScreenResult.UNSTABLE_IMAGE
+                        ):
                         break
-                    screen_manager = next(screen_managers_cycle_iter)
-                    if screen_manager is last_screen_manager:
+                    if isinstance(screen_result, GameScreenEvent):
+                        last_screen_manager = exam_screen_manager
+                        screen_manager_matches_screen = True
+                        event = screen_result
+                        if prev_screen_manager is not exam_screen_manager:
+                            prev_screen_manager.on_exit()
                         break
-                if event is None:
-                    event = UnknownScreenEvent()
-                self._dispatch(event)
+                    exam_screen_manager = next(screen_managers_cycle_iter)
+                    screen_manager_matches_screen = False
+                    if exam_screen_manager is last_screen_manager:
+                        event = UnknownScreenEvent()
+                        break
+                if event is not None:
+                    self._dispatch(event)

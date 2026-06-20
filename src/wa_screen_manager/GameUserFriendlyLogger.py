@@ -18,7 +18,9 @@ from wa_model.dialog_model.private_chat_keys import (is_private_chat_key,
 from wa_model.dialog_model.gossip_about_character_model import *
 from .DialogScreen.DialogScreenEvent import DialogScreenEvent
 from .MapScreen.MapScreenEvent import MapScreenEvent
-from .GameScreenEvent import GameScreenEvent
+from .GameScreenEvent import GameScreenEvent, UnknownScreenEvent
+from .load_screen import load_screen_event
+from .load_screen.load_screen_event import LoadScreenSlotEvent, LoadScreenInvalidEvent
 
 
 class DialogScreenLogger:
@@ -27,10 +29,15 @@ class DialogScreenLogger:
         self.__logger = logging.getLogger(__name__)
         self.__lang = lang
         self.__eventHandlers = {
+            # TODO: join LoadScreenSlotEvent and LoadScreenInvalidEvent into one handler
+            LoadScreenSlotEvent: self.on_load_screen_slot,
+            LoadScreenInvalidEvent: self.on_load_screen_error,
             DialogScreenEvent: self.on_dialog_screen,
-            MapScreenEvent: self.on_map_screen
+            MapScreenEvent: self.on_map_screen,
+            UnknownScreenEvent: self.on_unknown_screen,
         }
         self.__prev_event_type = None
+        self.__prev_event = None
         self.__prev_map_date_timeofday = None
         self.__prev_dialog_title_ocr = None
         self.__prev_dialog_body_ocr = None
@@ -40,19 +47,37 @@ class DialogScreenLogger:
     def on_game_screen_event(self, event: GameScreenEvent):
         if self.__prev_event_type != type(event):
             self.__prev_event_type = type(event)
-            screen_name = event.__class__.__name__.replace("ScreenEvent", " Screen")
+            match event.__class__:
+                case load_screen_event.LoadScreenSlotEvent | load_screen_event.LoadScreenInvalidEvent:
+                    screen_name = "LoadScreen"
+                case _:
+                    screen_name = event.__class__.__name__.replace("ScreenEvent", " Screen")
             self.__logger.info(f"=== {screen_name} =========="[:23])
             self.clear_cache()
         event_handler = self.__eventHandlers.get(type(event))
         if event_handler:
-            event_handler(event)
+            if self.__prev_event != event:
+                self.__prev_event = event
+                event_handler(event)
 
     @typechecked
     def clear_cache(self):
+        self.__prev_event = None
         self.__prev_map_date_timeofday = None
         self.__prev_dialog_title_ocr = None
         self.__prev_dialog_body_ocr = None
         self.__prev_dialog_relation = None
+
+    @typechecked
+    def on_unknown_screen(self, event: UnknownScreenEvent):
+        self.__logger.info("Waiting for returning to previous screen ...")
+
+    @typechecked
+    def on_load_screen_slot(self, event: LoadScreenSlotEvent):
+        self.__logger.info(f"Selected: {event.selected_game_slot}")
+
+    def on_load_screen_error(self, event: LoadScreenInvalidEvent):
+        self.__logger.info("INVALID STATE")
 
     @typechecked
     def on_map_screen(self, event: MapScreenEvent):
